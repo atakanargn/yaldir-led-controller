@@ -139,18 +139,18 @@ Universal `.dmg`, `.zip` ve `SHA256SUMS.txt` paketleri üretmek için:
 
 ---
 
-## Nasıl Yapıldı? (Adım Adım Protokol Çözümleme & Paket Yakalama)
+## Nasıl Yapıldı? (Adım Adım Reverse Engineering & Paket Yakalama)
 
-Bu proje, üretici uygulamasına ait hiçbir ikili dosyaya dokunmadan tamamen standart BLE gözlemiyle sıfırdan inşa edildi:
+Bu proje, üretici uygulamasına ait hiçbir binary'ye dokunmadan tamamen standart BLE gözlemiyle sıfırdan inşa edildi:
 
-1. **Cihazı Takma & BLE Tarama** — Tek bağlantı kilidine dikkat ederek CoreBluetooth taramasıyla `JACK V0.1:1046D8C8AC80` cihazını ve `0x5A00` servis verisini (`BLE v7`, `Product ID 0x004C`, `LED v3`) tespit ettik.
-2. **GATT & MTU Keşfi** — `0xFFFF` servisi altındaki `0xFF01` (TX) ve `0xFF02` (RX) karakteristiklerini bulduk; bağlantıda ATT MTU'nun `20B`'den `182B`'ye çıkmasını (~450 ms) beklememiz gerektiğini keşfettik.
-3. **Gerçek Paket Yakalama (`open --stderr`)** — Eski `E1 01`/`E1 03` komutları `0x004C` donanımında renk değiştirmediği için üretici uygulamasının kendi çalışma zamanı günlüklerini (`open -n -a ZENGGE.app --stderr /tmp/zengge_stderr.log`) kontrollü aksiyonlarla kaydettik ve gerçek `E5` TX/RX hex akışını aldık.
-4. **Bit Seviyesi Çözümleme** — 8 byte Transport v0 çerçevesini (`00 <seq> 80 00 ...`), 309B animasyon parçalamasını (`40 <seq> ...`) ve 3 byte kompakt HSV paketlemesini (`packed = (hue << 7) | sat`) çözdük.
-5. **Bağımsız Canlı Doğrulama** — Üretici uygulamasını kapatıp tek başına Swift CoreBluetooth ile `E5 03`, `E5 02` ve `E0 01` göndererek şeridi doğrudan kontrol ettik.
-6. **BLE V-Sync & Yaldır** — `30 ms` kör zamanlayıcıda ölçülen `%60` paket kaybını, her `16 EA 81` onayını bekleyen kapalı döngü **BLE V-Sync** (`%0` kayıp, ~12–16 FPS) ve 75B zero-alloc paketleyiciyle çözdük; üstüne canlı fizik, 1D LED oyunları, telemetri, yerel API ve iPhone uygulamasını inşa ettik.
+1. **Cihazı Takma & BLE Scan** — Single-central BLE kilidine dikkat ederek CoreBluetooth scanner ile `JACK V0.1:1046D8C8AC80` cihazını ve 14-byte `0x5A00` Service Data'yı (`BLE v7`, `Product ID 0x004C`, `LED v3`) çözdük.
+2. **GATT & MTU Negotiation** — `0xFFFF` servisi altındaki `0xFF01` (`TX`) ve `0xFF02` (`RX`) characteristic'lerini çıkardık; bağlantıda ATT MTU'nun `20B`'den `182B`'ye yükselmesini (~450 ms) beklememiz gerektiğini tespit ettik.
+3. **Live Packet Capture (`open --stderr`)** — Legacy `E1 01`/`E1 03` komutları `0x004C` donanımında renk değiştirmediği için vendor app'in kendi runtime `stderr` loglarını (`open -n -a ZENGGE.app --stderr /tmp/zengge_stderr.log`) izole aksiyonlarla kaydedip gerçek `E5` TX/RX hex akışını aldık.
+4. **Bit-Level Decoding** — 8-byte Transport v0 framing'i (`00 <seq> 80 00 ...`), 309B segmented animasyonları (`40 <seq> ...`) ve 3-byte compact HSV packing formülünü (`packed = (hue << 7) | sat`) çözdük.
+5. **Standalone Live Doğrulama** — Vendor app'i kapatıp tek başına Swift CoreBluetooth ile `E5 03`, `E5 02` ve `E0 01` göndererek şeridi doğrudan kontrol ettik.
+6. **Closed-Loop BLE V-Sync & Yaldır** — `30 ms` blind timer'da ölçülen `%60` packet drop'ı, her `16 EA 81` ACK notification'ını bekleyen **BLE V-Sync** (`%0` drop, ~12–16 FPS) ve 75B zero-alloc encoder ile çözdük; üstüne live physics, 1D LED arcade, telemetri, localhost REST API ve iPhone uygulamasını kurduk.
 
-Tüm ham log kesitleri, çalıştırılabilir tarayıcı kodu, bayt haritaları ve mimari diyagramlar için tam rehbere bakın: **[docs/REVERSE_ENGINEERING_GUIDE.md](docs/REVERSE_ENGINEERING_GUIDE.md)** ([English](docs/REVERSE_ENGINEERING_GUIDE.en.md)).
+Tüm raw log kesitleri, çalıştırılabilir scanner kodu, byte map'ler ve mimari diyagramlar için tam rehbere bakın: **[docs/REVERSE_ENGINEERING_GUIDE.md](docs/REVERSE_ENGINEERING_GUIDE.md)** ([English](docs/REVERSE_ENGINEERING_GUIDE.en.md)).
 
 ---
 
