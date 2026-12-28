@@ -5,10 +5,13 @@
 *.xcworkspace/
 DerivedData/
 
-# Bundled apps (reproducible via ./build_app.sh; excludes vendor app)
+# Bundled apps & release archives (reproducible via ./build_app.sh & ./scripts/package_release.sh)
 *.app/
 *.icns
 *.iconset/
+dist/
+*.dmg
+*.zip
 
 # macOS metadata
 .DS_Store

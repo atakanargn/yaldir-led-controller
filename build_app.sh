@@ -3,25 +3,46 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 APP_NAME="Yaldir"
+VERSION="${VERSION:-1.0.0}"
+BUILD_NUMBER="${BUILD_NUMBER:-1}"
+CODESIGN_IDENTITY="${CODESIGN_IDENTITY:--}"
+UNIVERSAL=0
+
+for arg in "$@"; do
+    case "$arg" in
+        --universal) UNIVERSAL=1 ;;
+        *) echo "Unknown option: $arg" >&2; exit 1 ;;
+    esac
+done
+
 APP_BUNDLE="${ROOT_DIR}/${APP_NAME}.app"
 CONTENTS_DIR="${APP_BUNDLE}/Contents"
 MACOS_DIR="${CONTENTS_DIR}/MacOS"
 RESOURCES_DIR="${CONTENTS_DIR}/Resources"
 ICONSET_DIR="${ROOT_DIR}/.build/Yaldir.iconset"
 
-echo "==> Building ${APP_NAME} (release)..."
 cd "${ROOT_DIR}"
-swift build -c release
 
-BIN_PATH="$(swift build -c release --show-bin-path)/${APP_NAME}"
+SWIFT_FLAGS=(-c release -Xswiftc -O -Xswiftc -whole-module-optimization)
+
+if [[ "${UNIVERSAL}" -eq 1 ]]; then
+    echo "==> Building ${APP_NAME} v${VERSION} (Universal: arm64 + x86_64)..."
+    swift build "${SWIFT_FLAGS[@]}" --arch arm64 --arch x86_64
+    BIN_PATH="$(swift build "${SWIFT_FLAGS[@]}" --arch arm64 --arch x86_64 --show-bin-path)/${APP_NAME}"
+else
+    echo "==> Building ${APP_NAME} v${VERSION} (native release, WMO)..."
+    swift build "${SWIFT_FLAGS[@]}"
+    BIN_PATH="$(swift build "${SWIFT_FLAGS[@]}" --show-bin-path)/${APP_NAME}"
+fi
+
 if [[ ! -f "${BIN_PATH}" ]]; then
     echo "ERROR: Built binary not found at ${BIN_PATH}" >&2
     exit 1
 fi
 
-echo "==> Generating AppIcon.icns..."
+echo "==> Generating Turkic Seljuk star AppIcon.icns & logo..."
 mkdir -p "${ROOT_DIR}/.build"
-swift "${ROOT_DIR}/scripts/generate_icon.swift" "${ICONSET_DIR}"
+swift "${ROOT_DIR}/scripts/generate_icon.swift" "${ICONSET_DIR}" "${ROOT_DIR}/assets/yaldir-logo.png"
 iconutil -c icns "${ICONSET_DIR}" -o "${ROOT_DIR}/.build/AppIcon.icns"
 
 echo "==> Assembling ${APP_BUNDLE}..."
@@ -30,9 +51,10 @@ mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}"
 
 cp "${BIN_PATH}" "${MACOS_DIR}/${APP_NAME}"
 chmod +x "${MACOS_DIR}/${APP_NAME}"
+strip -u -r "${MACOS_DIR}/${APP_NAME}" 2>/dev/null || true
 cp "${ROOT_DIR}/.build/AppIcon.icns" "${RESOURCES_DIR}/AppIcon.icns"
 
-cat > "${CONTENTS_DIR}/Info.plist" << 'EOF'
+cat > "${CONTENTS_DIR}/Info.plist" << EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -54,24 +76,31 @@ cat > "${CONTENTS_DIR}/Info.plist" << 'EOF'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
+    <string>${VERSION}</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>${BUILD_NUMBER}</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.utilities</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright © 2026 Atakan Argın. MIT License.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>
-    <string>Yaldır, Bluetooth RGB LED şeridinize doğrudan bağlanıp renk, parlaklık ve animasyonları kontrol etmek için Bluetooth erişimi gerektirir.</string>
+    <string>Yaldır requires Bluetooth access to connect directly to your RGB LED controller and manage colors, brightness, and animations.</string>
     <key>NSBluetoothPeripheralUsageDescription</key>
-    <string>Yaldır, Bluetooth RGB LED kontrolcüsü ile doğrudan iletişim kurmak için Bluetooth erişimi gerektirir.</string>
+    <string>Yaldır communicates directly with Bluetooth RGB LED controllers.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Yaldır, Mac mikrofonu üzerinden canlı VU metre ve ses senkronlu LED efektleri oluşturmak için mikrofon erişimi gerektirir.</string>
+    <string>Yaldır optionally uses your Mac microphone for real-time audio-reactive VU meter LED effects.</string>
 </dict>
 </plist>
 EOF
 
-echo "==> Ad-hoc code signing ${APP_BUNDLE}..."
-codesign --force --deep --sign - "${APP_BUNDLE}"
+echo "==> Code signing ${APP_BUNDLE} (identity: ${CODESIGN_IDENTITY})..."
+codesign --force --deep --sign "${CODESIGN_IDENTITY}" "${APP_BUNDLE}"
+codesign --verify --deep --strict "${APP_BUNDLE}"
 
-echo "==> Done: ${APP_BUNDLE}"
+BIN_SIZE="$(du -h "${MACOS_DIR}/${APP_NAME}" | awk '{print $1}')"
+APP_SIZE="$(du -sh "${APP_BUNDLE}" | awk '{print $1}')"
+echo "==> Done: ${APP_BUNDLE} (binary: ${BIN_SIZE}, bundle: ${APP_SIZE})"
