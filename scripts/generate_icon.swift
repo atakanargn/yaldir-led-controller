@@ -1,12 +1,16 @@
 import AppKit
 import CoreGraphics
 
-let outDir = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "Yaldir.iconset"
+let outDir = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : ".build/Yaldir.iconset"
+let standaloneLogoPath = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : nil
+
 let fm = FileManager.default
 try? fm.removeItem(atPath: outDir)
 try fm.createDirectory(atPath: outDir, withIntermediateDirectories: true)
 
-func renderIcon(size: Int) -> NSImage {
+/// Draws an understated, architectural Turkic 8-pointed woven Seljuk star ("Yaldır")
+/// in deep obsidian slate, refined turquoise (Turkuaz), and pale gilded gold (Yaldız).
+func renderYaldirIcon(size: Int) -> NSImage {
     let s = CGFloat(size)
     let image = NSImage(size: NSSize(width: s, height: s))
     image.lockFocus()
@@ -15,109 +19,240 @@ func renderIcon(size: Int) -> NSImage {
         return image
     }
 
-    // Rounded squircle canvas
-    let margin = s * 0.08
+    ctx.setAllowsAntialiasing(true)
+    ctx.setShouldAntialias(true)
+    ctx.interpolationQuality = .high
+
+    let colorSpace = CGColorSpaceCreateDeviceRGB()
+
+    let margin = s * 0.085
     let rect = CGRect(x: margin, y: margin, width: s - margin * 2, height: s - margin * 2)
-    let radius = rect.width * 0.225
-    let bgPath = CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+    let cornerRadius = rect.width * 0.228
+    let squircle = CGPath(roundedRect: rect, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
+    let center = CGPoint(x: rect.midX, y: rect.midY)
 
     ctx.saveGState()
-    ctx.addPath(bgPath)
+    ctx.addPath(squircle)
     ctx.clip()
 
-    // Deep midnight gradient background
-    let colorSpace = CGColorSpaceCreateDeviceRGB()
+    // 1. Deep nocturnal obsidian slate base
     let bgColors = [
-        CGColor(red: 0.05, green: 0.06, blue: 0.11, alpha: 1.0),
-        CGColor(red: 0.09, green: 0.07, blue: 0.16, alpha: 1.0),
-        CGColor(red: 0.04, green: 0.05, blue: 0.09, alpha: 1.0)
+        CGColor(red: 0.058, green: 0.076, blue: 0.122, alpha: 1.0),
+        CGColor(red: 0.032, green: 0.042, blue: 0.072, alpha: 1.0),
+        CGColor(red: 0.020, green: 0.026, blue: 0.044, alpha: 1.0)
     ] as CFArray
-    if let grad = CGGradient(colorsSpace: colorSpace, colors: bgColors, locations: [0.0, 0.5, 1.0]) {
-        ctx.drawLinearGradient(grad, start: CGPoint(x: 0, y: s), end: CGPoint(x: s, y: 0), options: [])
+    if let bgGrad = CGGradient(colorsSpace: colorSpace, colors: bgColors, locations: [0.0, 0.55, 1.0]) {
+        ctx.drawLinearGradient(bgGrad, start: CGPoint(x: rect.minX, y: rect.maxY), end: CGPoint(x: rect.maxX, y: rect.minY), options: [])
     }
 
-    // Soft prismatic radial aura
+    // 2. Subtle ambient Turkuaz + warm Yaldız glow behind emblem
     let auraColors = [
-        CGColor(red: 0.0, green: 0.88, blue: 1.0, alpha: 0.42),
-        CGColor(red: 0.68, green: 0.25, blue: 1.0, alpha: 0.25),
-        CGColor(red: 1.0, green: 0.22, blue: 0.58, alpha: 0.0)
+        CGColor(red: 0.12, green: 0.84, blue: 0.92, alpha: 0.30),
+        CGColor(red: 0.95, green: 0.76, blue: 0.36, alpha: 0.10),
+        CGColor(red: 0.03, green: 0.05, blue: 0.09, alpha: 0.0)
     ] as CFArray
-    if let radial = CGGradient(colorsSpace: colorSpace, colors: auraColors, locations: [0.0, 0.48, 1.0]) {
-        let center = CGPoint(x: s * 0.5, y: s * 0.52)
-        ctx.drawRadialGradient(radial, startCenter: center, startRadius: 0, endCenter: center, endRadius: s * 0.48, options: [])
+    if let aura = CGGradient(colorsSpace: colorSpace, colors: auraColors, locations: [0.0, 0.48, 1.0]) {
+        ctx.drawRadialGradient(aura, startCenter: center, startRadius: 0, endCenter: center, endRadius: rect.width * 0.46, options: [])
     }
 
-    // Glowing RGB LED Ribbon Wave (3 layered luminous bars)
-    let ledColors: [(CGFloat, CGFloat, CGFloat)] = [
-        (1.0, 0.22, 0.48),
-        (1.0, 0.56, 0.16),
-        (1.0, 0.88, 0.18),
-        (0.18, 0.94, 0.56),
-        (0.06, 0.84, 1.0),
-        (0.46, 0.42, 1.0),
-        (0.86, 0.26, 1.0)
-    ]
-
-    let count = ledColors.count
-    let stripWidth = rect.width * 0.72
-    let startX = rect.midX - stripWidth / 2
-    let spacing = stripWidth / CGFloat(count - 1)
-    let centerY = rect.midY
-
-    // Connecting glowing ribbon
-    let ribbonPath = CGMutablePath()
-    for i in 0..<count {
-        let x = startX + CGFloat(i) * spacing
-        let wave = sin(CGFloat(i) / CGFloat(count - 1) * .pi * 2.0 - .pi / 2.0) * (rect.height * 0.14)
-        let pt = CGPoint(x: x, y: centerY + wave)
-        if i == 0 { ribbonPath.move(to: pt) } else { ribbonPath.addLine(to: pt) }
+    func rotatedSquarePath(side: CGFloat, corner: CGFloat, angle: CGFloat) -> CGPath {
+        var t = CGAffineTransform(translationX: center.x, y: center.y).rotated(by: angle)
+        let sq = CGRect(x: -side / 2, y: -side / 2, width: side, height: side)
+        return CGPath(roundedRect: sq, cornerWidth: corner, cornerHeight: corner, transform: &t)
     }
+
+    let starSide = rect.width * 0.46
+    let starCorner = starSide * 0.10
+    let strokeW = max(1.3, rect.width * 0.045)
+    let gapStrokeW = strokeW + max(1.0, rect.width * 0.018)
+
+    let sqA = rotatedSquarePath(side: starSide, corner: starCorner, angle: 0)
+    let sqB = rotatedSquarePath(side: starSide, corner: starCorner, angle: .pi / 4)
+
+    func drawTurkuazSquare() {
+        ctx.saveGState()
+        ctx.addPath(sqA)
+        ctx.setLineWidth(strokeW)
+        ctx.setLineJoin(.round)
+        ctx.replacePathWithStrokedPath()
+        ctx.clip()
+
+        let turqColors = [
+            CGColor(red: 0.30, green: 0.95, blue: 0.99, alpha: 1.0),
+            CGColor(red: 0.08, green: 0.74, blue: 0.86, alpha: 1.0),
+            CGColor(red: 0.04, green: 0.48, blue: 0.66, alpha: 1.0)
+        ] as CFArray
+        if let tg = CGGradient(colorsSpace: colorSpace, colors: turqColors, locations: [0.0, 0.55, 1.0]) {
+            ctx.drawLinearGradient(
+                tg,
+                start: CGPoint(x: center.x - starSide * 0.65, y: center.y + starSide * 0.65),
+                end: CGPoint(x: center.x + starSide * 0.65, y: center.y - starSide * 0.65),
+                options: []
+            )
+        }
+        ctx.restoreGState()
+    }
+
+    func drawGoldSquare(withUnderCutout: Bool) {
+        if withUnderCutout {
+            ctx.saveGState()
+            ctx.addPath(sqB)
+            ctx.setLineWidth(gapStrokeW)
+            ctx.setLineJoin(.round)
+            ctx.setStrokeColor(CGColor(red: 0.032, green: 0.042, blue: 0.072, alpha: 0.85))
+            ctx.strokePath()
+            ctx.restoreGState()
+        }
+
+        ctx.saveGState()
+        ctx.addPath(sqB)
+        ctx.setLineWidth(strokeW)
+        ctx.setLineJoin(.round)
+        ctx.replacePathWithStrokedPath()
+        ctx.clip()
+
+        let goldColors = [
+            CGColor(red: 1.0, green: 0.93, blue: 0.70, alpha: 1.0),
+            CGColor(red: 0.94, green: 0.74, blue: 0.34, alpha: 1.0),
+            CGColor(red: 0.72, green: 0.48, blue: 0.16, alpha: 1.0)
+        ] as CFArray
+        if let gg = CGGradient(colorsSpace: colorSpace, colors: goldColors, locations: [0.0, 0.52, 1.0]) {
+            ctx.drawLinearGradient(
+                gg,
+                start: CGPoint(x: center.x - starSide * 0.65, y: center.y + starSide * 0.65),
+                end: CGPoint(x: center.x + starSide * 0.65, y: center.y - starSide * 0.65),
+                options: []
+            )
+        }
+        ctx.restoreGState()
+    }
+
+    // Recessed center shadow
+    ctx.saveGState()
+    ctx.setFillColor(CGColor(red: 0.03, green: 0.05, blue: 0.09, alpha: 0.52))
+    ctx.addPath(sqA); ctx.fillPath()
+    ctx.addPath(sqB); ctx.fillPath()
+    ctx.restoreGState()
+
+    // Base weave pass: Turkuaz, then dark gap strictly on Turkuaz where Gold crosses, then Gold
+    drawTurkuazSquare()
 
     ctx.saveGState()
-    ctx.setLineCap(.round)
+    ctx.addPath(sqA)
+    ctx.setLineWidth(strokeW)
     ctx.setLineJoin(.round)
-    ctx.setLineWidth(s * 0.115)
-    ctx.addPath(ribbonPath)
     ctx.replacePathWithStrokedPath()
     ctx.clip()
+    ctx.addPath(sqB)
+    ctx.setLineWidth(gapStrokeW)
+    ctx.setLineJoin(.round)
+    ctx.setStrokeColor(CGColor(red: 0.032, green: 0.042, blue: 0.072, alpha: 0.92))
+    ctx.strokePath()
+    ctx.restoreGState()
 
-    let spectrumCG = ledColors.map { CGColor(red: $0.0, green: $0.1, blue: $0.2, alpha: 1.0) } as CFArray
-    if let specGrad = CGGradient(colorsSpace: colorSpace, colors: spectrumCG, locations: nil) {
-        ctx.drawLinearGradient(specGrad, start: CGPoint(x: startX, y: centerY), end: CGPoint(x: startX + stripWidth, y: centerY), options: [])
+    drawGoldSquare(withUnderCutout: false)
+
+    // Interlocking weave pass at 4 alternating crossings: dark gap strictly on Gold, then seamless Turkuaz
+    let h = starSide / 2.0
+    let crossR = h / cos(.pi / 8.0)
+    let clipDiskR = strokeW * 2.15
+
+    ctx.saveGState()
+    let weaveMask = CGMutablePath()
+    for k in [0, 2, 4, 6] {
+        let theta = CGFloat(2 * k + 1) * (.pi / 8.0)
+        let cx = center.x + cos(theta) * crossR
+        let cy = center.y + sin(theta) * crossR
+        weaveMask.addEllipse(in: CGRect(x: cx - clipDiskR, y: cy - clipDiskR, width: clipDiskR * 2, height: clipDiskR * 2))
+    }
+    ctx.addPath(weaveMask)
+    ctx.clip()
+
+    // Carve dark separation strictly out of the Gold bar (never touches Turkuaz or background)
+    ctx.saveGState()
+    ctx.addPath(sqB)
+    ctx.setLineWidth(strokeW)
+    ctx.setLineJoin(.round)
+    ctx.replacePathWithStrokedPath()
+    ctx.clip()
+    ctx.addPath(sqA)
+    ctx.setLineWidth(gapStrokeW)
+    ctx.setLineJoin(.round)
+    ctx.setStrokeColor(CGColor(red: 0.032, green: 0.042, blue: 0.072, alpha: 0.92))
+    ctx.strokePath()
+    ctx.restoreGState()
+
+    drawTurkuazSquare()
+    ctx.restoreGState()
+
+    // 3. Central smooth concave 4-point "Yaldır" gleam spark
+    let sparkR = rect.width * 0.16
+    let sparkPath = CGMutablePath()
+    let top = CGPoint(x: center.x, y: center.y + sparkR)
+    let right = CGPoint(x: center.x + sparkR, y: center.y)
+    let bottom = CGPoint(x: center.x, y: center.y - sparkR)
+    let left = CGPoint(x: center.x - sparkR, y: center.y)
+    let ctrlOffset = sparkR * 0.12
+
+    sparkPath.move(to: top)
+    sparkPath.addQuadCurve(to: right, control: CGPoint(x: center.x + ctrlOffset, y: center.y + ctrlOffset))
+    sparkPath.addQuadCurve(to: bottom, control: CGPoint(x: center.x + ctrlOffset, y: center.y - ctrlOffset))
+    sparkPath.addQuadCurve(to: left, control: CGPoint(x: center.x - ctrlOffset, y: center.y - ctrlOffset))
+    sparkPath.addQuadCurve(to: top, control: CGPoint(x: center.x - ctrlOffset, y: center.y + ctrlOffset))
+    sparkPath.closeSubpath()
+
+    // Core glow behind curved spark
+    let coreHalo = [
+        CGColor(red: 1.0, green: 0.96, blue: 0.84, alpha: 0.72),
+        CGColor(red: 0.22, green: 0.92, blue: 0.96, alpha: 0.22),
+        CGColor(red: 0.22, green: 0.92, blue: 0.96, alpha: 0.0)
+    ] as CFArray
+    if let ch = CGGradient(colorsSpace: colorSpace, colors: coreHalo, locations: [0.0, 0.45, 1.0]) {
+        ctx.drawRadialGradient(ch, startCenter: center, startRadius: 0, endCenter: center, endRadius: sparkR * 1.35, options: [])
+    }
+
+    ctx.saveGState()
+    ctx.addPath(sparkPath)
+    ctx.clip()
+    let sparkFill = [
+        CGColor(red: 1.0, green: 1.0, blue: 0.97, alpha: 1.0),
+        CGColor(red: 0.98, green: 0.84, blue: 0.48, alpha: 1.0)
+    ] as CFArray
+    if let sf = CGGradient(colorsSpace: colorSpace, colors: sparkFill, locations: [0.0, 1.0]) {
+        ctx.drawRadialGradient(sf, startCenter: center, startRadius: 0, endCenter: center, endRadius: sparkR, options: [])
     }
     ctx.restoreGState()
 
-    // Crisp individual LED diode cores along the wave
-    for i in 0..<count {
-        let x = startX + CGFloat(i) * spacing
-        let wave = sin(CGFloat(i) / CGFloat(count - 1) * .pi * 2.0 - .pi / 2.0) * (rect.height * 0.14)
-        let y = centerY + wave
-        let col = ledColors[i]
-
-        // Outer halo
-        let haloColors = [
-            CGColor(red: col.0, green: col.1, blue: col.2, alpha: 0.75),
-            CGColor(red: col.0, green: col.1, blue: col.2, alpha: 0.0)
-        ] as CFArray
-        if let hg = CGGradient(colorsSpace: colorSpace, colors: haloColors, locations: [0, 1]) {
-            ctx.drawRadialGradient(hg, startCenter: CGPoint(x: x, y: y), startRadius: 0, endCenter: CGPoint(x: x, y: y), endRadius: s * 0.11, options: [])
-        }
-
-        // Bright white-tinted LED core
-        let dotR = s * 0.032
-        ctx.setFillColor(CGColor(red: min(1, col.0 + 0.55), green: min(1, col.1 + 0.55), blue: min(1, col.2 + 0.55), alpha: 0.98))
-        ctx.fillEllipse(in: CGRect(x: x - dotR, y: y - dotR, width: dotR * 2, height: dotR * 2))
+    // 4. Delicate glass rim highlight
+    ctx.saveGState()
+    ctx.addPath(squircle)
+    ctx.setLineWidth(max(1.0, s * 0.011))
+    ctx.replacePathWithStrokedPath()
+    ctx.clip()
+    let rimColors = [
+        CGColor(red: 0.55, green: 0.92, blue: 0.98, alpha: 0.28),
+        CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.06),
+        CGColor(red: 0.96, green: 0.80, blue: 0.42, alpha: 0.22)
+    ] as CFArray
+    if let rimGrad = CGGradient(colorsSpace: colorSpace, colors: rimColors, locations: [0.0, 0.5, 1.0]) {
+        ctx.drawLinearGradient(rimGrad, start: CGPoint(x: rect.minX, y: rect.maxY), end: CGPoint(x: rect.maxX, y: rect.minY), options: [])
     }
-
-    // Subtle glass rim highlight
-    ctx.setStrokeColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.16))
-    ctx.setLineWidth(max(1, s * 0.014))
-    ctx.addPath(bgPath)
-    ctx.strokePath()
+    ctx.restoreGState()
 
     ctx.restoreGState()
     image.unlockFocus()
     return image
+}
+
+func savePNG(_ image: NSImage, to path: String) throws {
+    guard let tiff = image.tiffRepresentation,
+          let rep = NSBitmapImageRep(data: tiff),
+          let png = rep.representation(using: .png, properties: [:]) else {
+        return
+    }
+    let url = URL(fileURLWithPath: path)
+    try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try png.write(to: url)
 }
 
 let specs: [(String, Int)] = [
@@ -134,11 +269,11 @@ let specs: [(String, Int)] = [
 ]
 
 for (filename, px) in specs {
-    let img = renderIcon(size: px)
-    if let tiff = img.tiffRepresentation,
-       let rep = NSBitmapImageRep(data: tiff),
-       let png = rep.representation(using: .png, properties: [:]) {
-        try png.write(to: URL(fileURLWithPath: "\(outDir)/\(filename)"))
-    }
+    try savePNG(renderYaldirIcon(size: px), to: "\(outDir)/\(filename)")
+}
+
+if let logoPath = standaloneLogoPath {
+    try savePNG(renderYaldirIcon(size: 512), to: logoPath)
+    print("Generated standalone logo at \(logoPath)")
 }
 print("Generated iconset at \(outDir)")
