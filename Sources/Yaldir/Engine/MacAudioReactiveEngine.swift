@@ -68,6 +68,31 @@ final class MacAudioReactiveEngine: ObservableObject {
 
     func start() {
         permissionError = nil
+        #if os(iOS)
+        let session = AVAudioSession.sharedInstance()
+        switch session.recordPermission {
+        case .granted:
+            beginAudioCapture()
+        case .undetermined:
+            session.requestRecordPermission { [weak self] granted in
+                Task { @MainActor in
+                    if granted {
+                        self?.beginAudioCapture()
+                    } else {
+                        self?.permissionError = L(
+                            "Mikrofon izni reddedildi. Ayarlar > Gizlilik > Mikrofon'dan Yaldır'a izin ver.",
+                            "Microphone permission denied. Enable Yaldır in Settings > Privacy > Microphone."
+                        )
+                    }
+                }
+            }
+        default:
+            permissionError = L(
+                "Mikrofon izni kapalı. Ayarlar > Gizlilik > Mikrofon'dan Yaldır'ı aç.",
+                "Microphone access disabled. Allow Yaldır in Settings > Privacy > Microphone."
+            )
+        }
+        #else
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
         case .authorized:
             beginAudioCapture()
@@ -90,6 +115,7 @@ final class MacAudioReactiveEngine: ObservableObject {
                 "Microphone access disabled. Allow Yaldır in System Settings > Privacy > Microphone."
             )
         }
+        #endif
     }
 
     func stop() {
@@ -117,6 +143,16 @@ final class MacAudioReactiveEngine: ObservableObject {
 
     private func beginAudioCapture() {
         ble?.claimExclusiveControl(owner: ownerID, mode: .music)
+        #if os(iOS)
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .mixWithOthers])
+            try session.setActive(true)
+        } catch {
+            permissionError = error.localizedDescription
+            return
+        }
+        #endif
         let engine = AVAudioEngine()
         let inputNode = engine.inputNode
         let format = inputNode.outputFormat(forBus: 0)

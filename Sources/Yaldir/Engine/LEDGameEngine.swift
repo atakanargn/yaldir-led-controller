@@ -69,6 +69,11 @@ final class LEDGameEngine: ObservableObject {
     @Published var memoryShowingSequence: Bool = false
     @Published var memoryActivePad: Int? = nil
 
+    enum GameFeedback {
+        case hit, smash, miss, win
+    }
+    var onFeedback: ((GameFeedback) -> Void)?
+
     private weak var ble: BLEManager?
     private var fallbackTimer: Timer?
     private var cancellables = Set<AnyCancellable>()
@@ -262,6 +267,7 @@ final class LEDGameEngine: ObservableObject {
                 scoreLeft += pts
                 saveHighScoreIfBeaten(scoreLeft)
                 triggerFlash(bullseye ? .amber : .green, duration: 0.14, now: now)
+                onFeedback?(bullseye ? .smash : .hit)
                 statusBanner = bullseye
                     ? L("TAM İSABET! +\(pts) puan (Seri x\(combo))", "BULLSEYE! +\(pts) pts (Streak x\(combo))")
                     : L("İsabet! +\(pts) puan", "Hit! +\(pts) pts")
@@ -272,6 +278,7 @@ final class LEDGameEngine: ObservableObject {
                 combo = 0
                 lives -= 1
                 triggerFlash(.red, duration: 0.18, now: now)
+                onFeedback?(.miss)
                 if lives <= 0 {
                     finishGame(L("Oyun Bitti! Skor: \(scoreLeft)", "Game Over! Score: \(scoreLeft)"))
                 } else {
@@ -387,6 +394,9 @@ final class LEDGameEngine: ObservableObject {
                 : L("Vuruş! Hız artıyor (Kombo x\(combo))", "Return! Speed rising (Combo x\(combo))")
             if isPerfect {
                 triggerFlash(.amber, duration: 0.11, now: now)
+                onFeedback?(.smash)
+            } else {
+                onFeedback?(.hit)
             }
         }
     }
@@ -407,6 +417,9 @@ final class LEDGameEngine: ObservableObject {
                 : L("Sağ karşıladı! (Kombo x\(combo))", "Right returned! (Combo x\(combo))")
             if isPerfect {
                 triggerFlash(.magenta, duration: 0.11, now: now)
+                onFeedback?(.smash)
+            } else {
+                onFeedback?(.hit)
             }
         }
     }

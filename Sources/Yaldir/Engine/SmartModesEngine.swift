@@ -1,8 +1,12 @@
 import Foundation
 import Combine
 import QuartzCore
+#if os(macOS)
 import Darwin
 import IOKit.ps
+#elseif os(iOS)
+import UIKit
+#endif
 
 enum SmartModeKind: String, CaseIterable, Identifiable {
     case cpuMeter
@@ -13,6 +17,14 @@ enum SmartModeKind: String, CaseIterable, Identifiable {
     case morseBeacon
 
     var id: String { rawValue }
+
+    static var platformModes: [SmartModeKind] {
+        #if os(iOS)
+        return [.batteryGauge, .ambientClock, .breathing478, .circadian, .morseBeacon]
+        #else
+        return Self.allCases
+        #endif
+    }
 
     @MainActor
     var title: String {
@@ -218,6 +230,7 @@ final class SmartModesEngine: ObservableObject {
     }
 
     private func sampleSystemCPULoad() -> Double {
+        #if os(macOS)
         var numCPUs: natural_t = 0
         var cpuInfo: processor_info_array_t?
         var numCPUInfo: mach_msg_type_number_t = 0
@@ -259,6 +272,9 @@ final class SmartModesEngine: ObservableObject {
         let total = du + ds + di + dn
         guard total > 0 else { return smoothCPU }
         return Double(du + ds + dn) / Double(total)
+        #else
+        return 0.2
+        #endif
     }
 
     // MARK: - 2. Battery Gauge (IOKit.ps)
@@ -301,6 +317,7 @@ final class SmartModesEngine: ObservableObject {
     }
 
     private func readBatteryStatus() -> (percent: Int, charging: Bool) {
+        #if os(macOS)
         guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let list = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef] else {
             return (100, true)
@@ -316,6 +333,16 @@ final class SmartModesEngine: ObservableObject {
             }
         }
         return (100, true)
+        #elseif os(iOS)
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        let level = UIDevice.current.batteryLevel
+        let pct = level < 0 ? 100 : max(0, min(100, Int((level * 100).rounded())))
+        let state = UIDevice.current.batteryState
+        let charging = (state == .charging || state == .full)
+        return (pct, charging)
+        #else
+        return (100, false)
+        #endif
     }
 
     // MARK: - 3. Ambient LED Clock

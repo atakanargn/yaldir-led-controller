@@ -137,14 +137,18 @@ final class BLEManager: NSObject, ObservableObject {
 
     func connectToSavedOrScan() {
         guard centralManager.state == .poweredOn else { return }
-        let savedStr = UserDefaults.standard.string(forKey: lastDeviceKey) ?? defaultKnownUUID
-        if let savedUUID = UUID(uuidString: savedStr) {
+        #if os(macOS)
+        let savedStr: String? = UserDefaults.standard.string(forKey: lastDeviceKey) ?? defaultKnownUUID
+        #else
+        let savedStr: String? = UserDefaults.standard.string(forKey: lastDeviceKey)
+        #endif
+        if let savedStr, let savedUUID = UUID(uuidString: savedStr) {
             let known = centralManager.retrievePeripherals(withIdentifiers: [savedUUID])
             if let peripheral = known.first {
                 peripheralsByID[peripheral.identifier] = peripheral
                 connect(peripheral: peripheral)
                 centralManager.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
-                DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) { [weak self] in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [weak self] in
                     self?.centralManager.stopScan()
                 }
                 return
