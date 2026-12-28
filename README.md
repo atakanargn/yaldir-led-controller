@@ -1,8 +1,10 @@
 <div align="center">
 
+<img src="assets/yaldir-logo.png" width="128" height="128" alt="Yaldır Logo" />
+
 # yaldir-led-controller
 
-**Native macOS desktop studio, 1D LED arcade, and direct BLE controller for Zengge `E5` addressable RGB LED strips.**
+**Ultra-lightweight native macOS studio, 1D LED arcade, and direct BLE controller for Zengge `E5` addressable RGB LED strips.**
 
 [![Platform](https://img.shields.io/badge/platform-macOS%2013%2B-000000?style=flat-square&logo=apple)](https://www.apple.com/macos/)
 [![Swift](https://img.shields.io/badge/Swift-5.10%2B-F05138?style=flat-square&logo=swift&logoColor=white)](https://swift.org/)
@@ -101,6 +103,16 @@ cd yaldir-led-controller
 open Yaldir.app
 ```
 
+### Release Packaging (DMG, ZIP & SHA-256)
+
+Build a stripped whole-module-optimized release bundle, compressed `.dmg` drag-to-Applications installer, `.zip` archive, and `SHA256SUMS.txt` inside `dist/`:
+
+```bash
+./scripts/package_release.sh
+# Optional universal binary (Apple Silicon + Intel):
+./scripts/package_release.sh --universal
+```
+
 On first launch, grant macOS Bluetooth permission when prompted. Ensure any vendor mobile/desktop LED app is closed so the BLE peripheral is free to accept connections.
 
 ### Keyboard Shortcuts
@@ -162,9 +174,14 @@ V      = brightness                 // 0..100
 ```text
 yaldir-led-controller/
 ├── Package.swift
-├── build_app.sh                      # Release compile, icon build, .app bundle & ad-hoc sign
+├── CHANGELOG.md
+├── build_app.sh                      # WMO stripped release build, icon build & codesign
+├── .github/workflows/build.yml       # macOS CI build & release artifact workflow
+├── assets/
+│   └── yaldir-logo.png               # Turkic 8-point Seljuk star emblem (Turkuaz & Yaldız)
 ├── scripts/
-│   └── generate_icon.swift           # Procedural macOS AppIcon.icns generator
+│   ├── generate_icon.swift           # Procedural macOS AppIcon.icns & logo generator
+│   └── package_release.sh            # DMG installer, ZIP archive & SHA256SUMS builder
 └── Sources/Yaldir/
     ├── YaldirApp.swift               # App entry point, WindowGroup, MenuBarExtra, shortcuts
     ├── Localization/
@@ -172,7 +189,7 @@ yaldir-led-controller/
     ├── Models/
     │   ├── LEDModels.swift           # HSVColor, AnimationPreset catalog (20), SavedScene, telemetry
     │   ├── SavedSceneStore.swift     # Persistent UserDefaults scene library
-    │   └── ZenggeProtocol.swift      # Transport v0 framer, E5/E0/E1 encoders, EA 81 parser
+    │   └── ZenggeProtocol.swift      # Zero-alloc live packet encoder, v0 framer, EA 81 parser
     ├── Bluetooth/
     │   └── BLEManager.swift          # CoreBluetooth central, auto-reconnect, MTU wait, BLE V-Sync
     ├── Engine/
@@ -184,13 +201,14 @@ yaldir-led-controller/
     ├── Server/
     │   └── LocalAPIServer.swift      # Loopback HTTP REST API (127.0.0.1:55770)
     └── Views/
-        ├── MainView.swift            # Ambient dark studio shell, TR/EN toggle, BLE packet console
-        ├── ColorControlView.swift    # Custom HSV color wheel, sliders, whites, quick swatches
-        ├── AnimationView.swift       # Hardware E5 02 preset gallery + custom animation studio
-        ├── LiveFXView.swift          # Bounce & procedural shader dashboard + Metal 20-LED bar
+        ├── MainView.swift            # Zero-blur dark studio shell, TR/EN toggle, BLE console
+        ├── YaldirEmblem.swift        # Vector Turkic 8-point star Canvas emblem
+        ├── ColorControlView.swift    # GPU-cached HSV color wheel, sliders, whites, swatches
+        ├── AnimationView.swift       # Hardware E5 02 preset gallery + custom studio
+        ├── LiveFXView.swift          # Bounce & shader dashboard + single-pass Canvas 20-LED bar
         ├── GamesView.swift           # Keyboard-driven 1D LED arcade interface
         ├── SegmentPainterView.swift  # Drag-to-paint 20-zone strip canvas
-        ├── SmartModesView.swift      # Telemetry, breathing, clock, Morse beacon & Local API controls
+        ├── SmartModesView.swift      # Telemetry, breathing, clock, Morse beacon & Local API
         ├── FocusView.swift           # Focus timers + saved scenes manager
         ├── MusicView.swift           # Dual-source Mac Mic VU & hardware mic rhythm controls
         └── MenuBarView.swift         # Native macOS menu bar quick controller
