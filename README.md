@@ -1,0 +1,178 @@
+<div align="center">
+
+# yaldir-led-controller
+
+**Native macOS desktop studio, 1D LED arcade, and direct BLE controller for Zengge `E5` addressable RGB LED strips.**
+
+[![Platform](https://img.shields.io/badge/platform-macOS%2013%2B-000000?style=flat-square&logo=apple)](https://www.apple.com/macos/)
+[![Swift](https://img.shields.io/badge/Swift-5.10%2B-F05138?style=flat-square&logo=swift&logoColor=white)](https://swift.org/)
+[![Protocol](https://img.shields.io/badge/BLE-Zengge%20E5%20%2F%20Product%200x004C-0082FC?style=flat-square&logo=bluetooth&logoColor=white)](#zengge-e5-ble-protocol)
+[![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+
+Control your Bluetooth RGB LED strip directly from macOS without vendor mobile wrappers, cloud accounts, or background bloat. Features real-time 20-zone physics simulations, playable physical LED strip games, Pomodoro progress lighting, and full hardware animation support.
+
+</div>
+
+---
+
+## Features
+
+### Lighting Studio
+- **Zero-Wrapper Direct CoreBluetooth** — Auto-discovers and reconnects to `JACK V0.1` / Zengge `0xFFFF` BLE controllers with automatic MTU negotiation (`182B`) and v0 segmented frame transport.
+- **Interactive HSV Color Wheel** — Smooth 60 FPS color wheel with live HEX/RGB/HSV readouts, gradient brightness and saturation sliders, 5 white temperature presets (`2700K` to `7500K`), and 12 vivid swatches.
+- **20 Creative Hardware Animations (`E5 02`)** — Full 100-pixel hardware scenes across *Atmosphere*, *Dynamic*, *Effect*, and *Party* categories (Aurora, Cyberpunk, Vaporwave 84, Sakura Breeze, Bioluminescence, Dual Laser, Matrix Code, Thunder Storm, Magma Flow, Starlight Twinkle, and more) plus a **Custom Studio** with selectable hardware engine modes (`1–12`), direction, speed, brightness, and 3-stop palettes.
+- **20-Zone Segment Painter (`E5 03`)** — Paint individual LED zones by clicking or dragging across a virtual 20-segment strip, with Fill, Shift, Mirror, Eraser, master brightness, and 6 multi-zone presets.
+
+### Live Physics & Bounce Engine (14 FPS Software FX)
+Streams real-time 20-segment frames over `E5 03` directly to the physical strip with configurable speed, brightness, trail decay, ball count (`1–3`), and color themes:
+- **Elastic Bounce** — 1–3 luminous balls bouncing across walls with impact sparks and automatic hue shifting.
+- **Gravity Bounce** — Damped 1D gravity ball physics with automatic relaunch.
+- **Particle Collider** — Opposing particles racing from both ends and colliding in a central shockwave burst.
+- **Procedural Fire** — Real-time thermal diffusion fireplace simulation.
+- **Matrix Rain** — Decaying neon cyber droplets with bright white heads.
+- **Aurora Plasma** — Multi-harmonic liquid interference waves.
+- **Heartbeat Pulse** — Dual-beat (`lub-dub`) crimson pulse radiating from the center.
+- **Lightning Storm** — Moody storm cloud canvas with sudden multi-segment electric discharges.
+- **Dual Strobe** — Split red/blue synchronized strobe bursts.
+
+### Playable 1D LED Arcade
+Play physical games directly on your room's LED strip, mirrored live inside the macOS window with low-latency keyboard controls:
+- **LED Pong (1P Solo & 2P Duel)** — Defend the strike zone (`Space` / `A` for Left, `L` for Right). Perfect edge timing triggers a **SMASH** multiplier and escalates ball heat and speed. First to 5 wins in 2P Duel.
+- **Reflex Hunter** — Catch a sweeping cursor inside a shrinking golden target zone (`Space`). Tracks personal high scores and lives.
+- **Tug of War (1P vs Bot or 2P)** — Rapidly mash `A` vs `L` to drag the glowing light boundary across all 20 zones to your side.
+
+### Focus Timers, Saved Scenes & Desktop Integration
+- **Pomodoro Progress Strip** — Converts your physical LED strip into an ambient 20-segment progress bar during focus blocks (`10/2`, `25/5`, `50/10` min) and transitions to gentle emerald breathing during breaks.
+- **Sleep Fade-Out** — Gradually shifts toward warm ember and dims to off (`5`, `15`, `30`, `60` min) before sending hardware power off (`E0 01 00 24`).
+- **Sunrise Simulation** — Organic warm-up curve from deep crimson through amber to daylight (`1`, `5`, `15` min).
+- **Hardware Mic Music Sync (`E1 05`)** — 12 built-in controller microphone modes with sensitivity and brightness sliders, exiting cleanly back to solid color without leaving LEDs dark.
+- **Saved Scenes & Menu Bar Extra** — Persist favorite solid, segment, or animation setups and control power, brightness, colors, Bounce Mode, and scenes right from the macOS menu bar.
+- **Live BLE Protocol Console** — Built-in TX/RX hex inspector in the studio footer for debugging and protocol exploration.
+
+---
+
+## Hardware Compatibility
+
+Verified on live hardware:
+
+| Field | Verified Device |
+| --- | --- |
+| Advertising Name | `JACK V0.1:1046D8C8AC80` |
+| GATT Service | `0xFFFF` |
+| Write Characteristic | `0xFF01` (`WriteWithoutResponse`, negotiated MTU `182`) |
+| Notify Characteristic | `0xFF02` (`Notify`) |
+| Service Data (`0x5A00`) | BLE v7, Product ID `0x004C` (`76`), FW `28`, LED v3 |
+| Module / Pixel Config | `AK001-ZJ21511` · 100 addressable LEDs (20 virtual segments) |
+
+Other Zengge BLE v7 controllers exposing service `0xFFFF` (`FF01`/`FF02`) and the `E5`/`E0`/`E1` Symphony protocol should work out of the box.
+
+---
+
+## Quick Start
+
+### Requirements
+- macOS 13.0+ (Apple Silicon or Intel)
+- Swift 5.10+ (`xcode-select --install` or Xcode)
+- Bluetooth enabled on your Mac
+
+### Build & Run
+
+```bash
+git clone https://github.com/<your-username>/yaldir-led-controller.git
+cd yaldir-led-controller
+
+./build_app.sh
+open Yaldir.app
+```
+
+On first launch, grant macOS Bluetooth permission when prompted. Ensure any vendor mobile/desktop LED app is closed so the BLE peripheral is free to accept connections.
+
+### Keyboard Shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `Cmd + P` | Toggle LED power ON / OFF |
+| `Cmd + B` | Start / stop Elastic Bounce Mode |
+| `Space` / `A` / `Left` | Primary action / Player 1 hit in LED Games |
+| `L` / `Right` | Player 2 hit in LED Pong Duel & Tug of War |
+
+---
+
+## Zengge `E5` BLE Protocol
+
+Unlike older Zengge devices that use `E1 01`/`E1 03` (4-byte `A1 H S V` entries), Product `0x004C` (`symphonyE1` / BLE v7) uses compact 3-byte HSV entries under the **`E5`** command family wrapped in Zengge's v0 transport framing.
+
+### Transport v0 Framing (`0xFF01`)
+
+- **Single Frame** (`len + 8 <= MTU`):
+  ```text
+  00 <seq> 80 00 <len_hi> <len_lo> <len+1> <cmdId> <payload...>
+  ```
+- **Segmented Frame** (`len + 8 > MTU`, e.g. 309-byte `E5 02` over 182-byte MTU):
+  ```text
+  First:  40 <seq> 00 00 <total_hi> <total_lo> <chunk+1> <cmdId> <payload[0..MTU-8]>
+  Middle: 40 <seq> <idx_hi> <idx_lo> <chunk_len> <payload...>
+  Last:   40 <seq> <idx_hi | 0x80> <idx_lo> <chunk_len> <payload...>
+  ```
+
+### Compact HSV Packing
+
+Every color entry uses 3 bytes (`hs_hi hs_lo V`):
+```text
+packed = (hue << 7) | saturation    // hue: 0..360, saturation: 0..100
+hs_hi  = (packed >> 8) & 0xFF
+hs_lo  = packed & 0xFF
+V      = brightness                 // 0..100
+```
+
+### Verified Command Reference
+
+| Function | `cmdId` | Payload Format | Size |
+| --- | --- | --- | --- |
+| Power ON | `0x0B` | `E0 01 00 23 00 00 00 00 00 00 00 00 00 00` | 14 B |
+| Power OFF | `0x0B` | `E0 01 00 24 00 00 00 00 00 00 00 00 00 00` | 14 B |
+| Solid / 20-Zone Static | `0x0B` | `E5 03 00 00 00 00 14` + `20 x (hs_hi hs_lo V)` | 67 B |
+| Hardware Animation | `0x0B` | `E5 02 00 <bri> <mode> <dir> <spd> 00 <N>` + `N x (hs_hi hs_lo V)` | 9 + 3N B |
+| Hardware Mic Music | `0x0A` | `E1 05 <on> <bri> <mode> 00 <dir> <sens> [17x00] A1 00 00 00 06 [6x A1 hs_hi hs_lo V]` | 54 B |
+| State Query | `0x0A` | `EA 81` | 2 B |
+| State Notification (`FF02`) | `0x15` / `0x16` | `EA 81 <ver> <pid_hi> <pid_lo> <ledVer> <power> <mode> <subMode> <speed> ... <bri> ... <ledCount_be16> ...` | 27 B |
+
+---
+
+## Project Structure
+
+```text
+yaldir-led-controller/
+├── Package.swift
+├── build_app.sh                      # Release compile, icon build, .app bundle & ad-hoc sign
+├── scripts/
+│   └── generate_icon.swift           # Procedural macOS AppIcon.icns generator
+└── Sources/Yaldir/
+    ├── YaldirApp.swift               # App entry point, WindowGroup, MenuBarExtra, shortcuts
+    ├── Models/
+    │   ├── LEDModels.swift           # HSVColor, AnimationPreset catalog (20), SavedScene, telemetry
+    │   ├── SavedSceneStore.swift     # Persistent UserDefaults scene library
+    │   └── ZenggeProtocol.swift      # Transport v0 framer, E5/E0/E1 encoders, EA 81 parser
+    ├── Bluetooth/
+    │   └── BLEManager.swift          # CoreBluetooth central, auto-reconnect, MTU wait, stream API
+    ├── Engine/
+    │   ├── LiveEffectsEngine.swift   # 14 FPS Bounce, Gravity, Collider, Fire, Matrix, Plasma engine
+    │   ├── LEDGameEngine.swift       # 1D LED Pong (1P/2P), Reflex Hunter, Tug of War engine
+    │   └── FocusTimerEngine.swift    # Pomodoro progress strip, Sleep Fade, Sunrise routines
+    └── Views/
+        ├── MainView.swift            # Ambient dark studio shell, device picker, BLE packet console
+        ├── ColorControlView.swift    # Custom HSV color wheel, sliders, whites, quick swatches
+        ├── AnimationView.swift       # Hardware E5 02 preset gallery + custom animation studio
+        ├── LiveFXView.swift          # Bounce & procedural shader dashboard + live 20-LED bar
+        ├── GamesView.swift           # Keyboard-driven 1D LED arcade interface
+        ├── SegmentPainterView.swift  # Drag-to-paint 20-zone strip canvas
+        ├── FocusView.swift           # Focus timers + saved scenes manager
+        ├── MusicView.swift           # Hardware microphone rhythm controls
+        └── MenuBarView.swift         # Native macOS menu bar quick controller
+```
+
+---
+
+## License
+
+MIT License — see [LICENSE](LICENSE) for details.
