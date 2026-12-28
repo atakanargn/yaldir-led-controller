@@ -23,8 +23,8 @@ Control your Bluetooth RGB LED strip directly from macOS without vendor mobile w
 - **20 Creative Hardware Animations (`E5 02`)** — Full 100-pixel hardware scenes across *Atmosphere*, *Dynamic*, *Effect*, and *Party* categories (Aurora, Cyberpunk, Vaporwave 84, Sakura Breeze, Bioluminescence, Dual Laser, Matrix Code, Thunder Storm, Magma Flow, Starlight Twinkle, and more) plus a **Custom Studio** with selectable hardware engine modes (`1–12`), direction, speed, brightness, and 3-stop palettes.
 - **20-Zone Segment Painter (`E5 03`)** — Paint individual LED zones by clicking or dragging across a virtual 20-segment strip, with Fill, Shift, Mirror, Eraser, master brightness, and 6 multi-zone presets.
 
-### Live Physics & Bounce Engine (14 FPS Software FX)
-Streams real-time 20-segment frames over `E5 03` directly to the physical strip with configurable speed, brightness, trail decay, ball count (`1–3`), and color themes:
+### Live Physics & Bounce Engine (Closed-Loop BLE V-Sync)
+Streams real-time 20-segment frames over `E5 03` using closed-loop ACK pacing (each `16 EA 81` notification triggers the next frame for zero bufferbloat and real-time `dt` physics) with configurable speed, brightness, trail decay, ball count (`1–3`), and color themes:
 - **Elastic Bounce** — 1–3 luminous balls bouncing across walls with impact sparks and automatic hue shifting.
 - **Gravity Bounce** — Damped 1D gravity ball physics with automatic relaunch.
 - **Particle Collider** — Opposing particles racing from both ends and colliding in a central shockwave burst.
@@ -132,7 +132,7 @@ V      = brightness                 // 0..100
 | Power ON | `0x0B` | `E0 01 00 23 00 00 00 00 00 00 00 00 00 00` | 14 B |
 | Power OFF | `0x0B` | `E0 01 00 24 00 00 00 00 00 00 00 00 00 00` | 14 B |
 | Solid / 20-Zone Static | `0x0B` | `E5 03 00 00 00 00 14` + `20 x (hs_hi hs_lo V)` | 67 B |
-| Hardware Animation | `0x0B` | `E5 02 00 <bri> <mode> <dir> <spd> 00 <N>` + `N x (hs_hi hs_lo V)` | 9 + 3N B |
+| Hardware Animation | `0x0B` | `E5 02 00 <bri> <mode> <dir> <spd> 00 <N>` + `N x (hs_hi hs_lo V)` (`dir`: `01` fwd, `02` rev, `03` center-out, `05` bounce) | 9 + 3N B |
 | Hardware Mic Music | `0x0A` | `E1 05 <on> <bri> <mode> 00 <dir> <sens> [17x00] A1 00 00 00 06 [6x A1 hs_hi hs_lo V]` | 54 B |
 | State Query | `0x0A` | `EA 81` | 2 B |
 | State Notification (`FF02`) | `0x15` / `0x16` | `EA 81 <ver> <pid_hi> <pid_lo> <ledVer> <power> <mode> <subMode> <speed> ... <bri> ... <ledCount_be16> ...` | 27 B |
