@@ -16,7 +16,7 @@
 
 Bluetooth RGB LED şeridinizi üretici mobil uygulamalarına, bulut hesaplarına veya arka plan yüküne ihtiyaç duymadan doğrudan Mac ve iPhone üzerinden kontrol edin. Gerçek zamanlı 20 bölge fizik simülasyonları, fiziksel şerit üzerinde oynanan 1D LED oyunları, Pomodoro ışık çubuğu, Mac telemetrisi ve yerel otomasyon API'si içerir.
 
-[v1.0.0 macOS Universal (.dmg) İndir](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0)
+[v1.0.0 macOS Universal (.dmg) İndir](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0) · [Adım Adım Paket Yakalama & Protokol Rehberi](docs/REVERSE_ENGINEERING_GUIDE.md)
 
 </div>
 
@@ -139,6 +139,21 @@ Universal `.dmg`, `.zip` ve `SHA256SUMS.txt` paketleri üretmek için:
 
 ---
 
+## Nasıl Yapıldı? (Adım Adım Protokol Çözümleme & Paket Yakalama)
+
+Bu proje, üretici uygulamasına ait hiçbir ikili dosyaya dokunmadan tamamen standart BLE gözlemiyle sıfırdan inşa edildi:
+
+1. **Cihazı Takma & BLE Tarama** — Tek bağlantı kilidine dikkat ederek CoreBluetooth taramasıyla `JACK V0.1:1046D8C8AC80` cihazını ve `0x5A00` servis verisini (`BLE v7`, `Product ID 0x004C`, `LED v3`) tespit ettik.
+2. **GATT & MTU Keşfi** — `0xFFFF` servisi altındaki `0xFF01` (TX) ve `0xFF02` (RX) karakteristiklerini bulduk; bağlantıda ATT MTU'nun `20B`'den `182B`'ye çıkmasını (~450 ms) beklememiz gerektiğini keşfettik.
+3. **Gerçek Paket Yakalama (`open --stderr`)** — Eski `E1 01`/`E1 03` komutları `0x004C` donanımında renk değiştirmediği için üretici uygulamasının kendi çalışma zamanı günlüklerini (`open -n -a ZENGGE.app --stderr /tmp/zengge_stderr.log`) kontrollü aksiyonlarla kaydettik ve gerçek `E5` TX/RX hex akışını aldık.
+4. **Bit Seviyesi Çözümleme** — 8 byte Transport v0 çerçevesini (`00 <seq> 80 00 ...`), 309B animasyon parçalamasını (`40 <seq> ...`) ve 3 byte kompakt HSV paketlemesini (`packed = (hue << 7) | sat`) çözdük.
+5. **Bağımsız Canlı Doğrulama** — Üretici uygulamasını kapatıp tek başına Swift CoreBluetooth ile `E5 03`, `E5 02` ve `E0 01` göndererek şeridi doğrudan kontrol ettik.
+6. **BLE V-Sync & Yaldır** — `30 ms` kör zamanlayıcıda ölçülen `%60` paket kaybını, her `16 EA 81` onayını bekleyen kapalı döngü **BLE V-Sync** (`%0` kayıp, ~12–16 FPS) ve 75B zero-alloc paketleyiciyle çözdük; üstüne canlı fizik, 1D LED oyunları, telemetri, yerel API ve iPhone uygulamasını inşa ettik.
+
+Tüm ham log kesitleri, çalıştırılabilir tarayıcı kodu, bayt haritaları ve mimari diyagramlar için tam rehbere bakın: **[docs/REVERSE_ENGINEERING_GUIDE.md](docs/REVERSE_ENGINEERING_GUIDE.md)** ([English](docs/REVERSE_ENGINEERING_GUIDE.en.md)).
+
+---
+
 ## Zengge `E5` BLE Protokolü
 
 `E1 01`/`E1 03` (4 byte `A1 H S V`) kullanan eski Zengge modellerinden farklı olarak Product `0x004C` (`symphonyE1` / BLE v7), Zengge v0 transport çerçevesi içinde 3 byte'lık kompakt HSV girişli **`E5`** komut ailesini kullanır.
@@ -188,6 +203,9 @@ yaldir-led-controller/
 ├── README.md                         # Türkçe ana dokümantasyon
 ├── README.en.md                      # İngilizce dokümantasyon
 ├── CHANGELOG.md                      # Türkçe & İngilizce sürüm notları
+├── docs/
+│   ├── REVERSE_ENGINEERING_GUIDE.md  # Adım adım paket yakalama ve protokol rehberi (TR)
+│   └── REVERSE_ENGINEERING_GUIDE.en.md # Step-by-step capture & protocol guide (EN)
 ├── build_app.sh                      # WMO stripped macOS release derleme ve imzalama
 ├── .github/workflows/build.yml       # macOS CI derleme ve paketleme iş akışı
 ├── assets/

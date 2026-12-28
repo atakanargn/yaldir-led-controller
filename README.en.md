@@ -16,7 +16,7 @@
 
 Control your Bluetooth RGB LED strip directly from macOS and iPhone without vendor mobile wrappers, cloud accounts, or background bloat. Features real-time 20-zone physics simulations, playable physical LED strip games, Pomodoro progress lighting, Mac telemetry, and a local automation REST API.
 
-[Download v1.0.0 macOS Universal (.dmg)](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0)
+[Download v1.0.0 macOS Universal (.dmg)](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0) · [Step-by-Step Packet Capture & Protocol Guide](docs/REVERSE_ENGINEERING_GUIDE.en.md)
 
 </div>
 
@@ -119,6 +119,21 @@ cd yaldir-led-controller
 | `Space` / `A` / `Left` | Primary action / Player 1 hit in LED Games |
 | `L` / `Right` | Player 2 hit in LED Pong Duel & Tug of War |
 | `1` / `2` / `3` / `4` | Color pads in Simon Color Memory |
+
+---
+
+## How It Was Built (Packet Capture & Protocol Guide)
+
+Yaldır was built from scratch using standard BLE observation—without decrypting or disassembling any vendor binary:
+
+1. **Power Up & BLE Discovery** — Scanned via CoreBluetooth (respecting the single-central BLE lock) to identify `JACK V0.1:1046D8C8AC80` and decode its 14-byte `0x5A00` Service Data (`BLE v7`, `Product ID 0x004C`, `LED v3`).
+2. **GATT & MTU Settlement** — Mapped service `0xFFFF` (`0xFF01` TX / `0xFF02` RX) and discovered the ~450 ms ATT MTU negotiation window from `20B` up to `182B`.
+3. **Live Packet Capture (`open --stderr`)** — When legacy `E1 01`/`E1 03` commands did not move the strip, we captured real TX/RX hex logs via `open -n -a ZENGGE.app --stderr /tmp/zengge_stderr.log` using isolated single-action tests.
+4. **Bit-Level Decoding** — Dissected the 8-byte Transport v0 framing (`00 <seq> 80 00 ...`), 309B segmented animations (`40 <seq> ...`), and compact 3-byte HSV encoding (`packed = (hue << 7) | sat`).
+5. **Standalone Verification** — Closed the vendor app and verified `E5 03`, `E5 02`, and `E0 01` live via independent Swift CoreBluetooth.
+6. **BLE V-Sync & Yaldır** — Eliminated the `60%` packet drop observed under blind `30 ms` timers by pacing 75B zero-alloc `E5 03` frames strictly off `16 EA 81` hardware ACKs (`0%` loss, ~12–16 FPS), powering real-time physics, 1D LED games, telemetry, REST API, and iOS companion apps.
+
+Read the complete walkthrough with real captured hex dumps, scanner code, byte maps, and architecture diagrams: **[docs/REVERSE_ENGINEERING_GUIDE.en.md](docs/REVERSE_ENGINEERING_GUIDE.en.md)** ([Türkçe](docs/REVERSE_ENGINEERING_GUIDE.md)).
 
 ---
 
