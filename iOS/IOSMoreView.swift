@@ -38,6 +38,26 @@ struct IOSMoreView: View {
                         Label(L("Pomodoro, Uyku, Gün Doğumu & Sahneler", "Pomodoro, Sleep, Sunrise & Scenes"), systemImage: "timer")
                     }
                 }
+
+                Section(L("Uygulama", "Application")) {
+                    NavigationLink {
+                        AboutView(showCloseButton: false)
+                            .navigationTitle(L("Hakkında", "About"))
+                            .navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        Label(L("Yaldır Hakkında", "About Yaldır"), systemImage: "info.circle.fill")
+                    }
+
+                    Link(destination: AboutView.repoURL) {
+                        HStack {
+                            Label("GitHub · yaldir-led-controller", systemImage: "link")
+                            Spacer()
+                            Image(systemName: "arrow.up.right")
+                                .font(.caption.bold())
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
             }
             .scrollContentBackground(.hidden)
             .background(Color(red: 0.04, green: 0.048, blue: 0.068))

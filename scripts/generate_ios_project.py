@@ -23,6 +23,7 @@ SHARED_SWIFT_FILES = [
     "Sources/Yaldir/Engine/MacAudioReactiveEngine.swift",
     "Sources/Yaldir/Views/YaldirEmblem.swift",
     "Sources/Yaldir/Views/SharedControls.swift",
+    "Sources/Yaldir/Views/AboutView.swift",
 ]
 
 IOS_SWIFT_FILES = [

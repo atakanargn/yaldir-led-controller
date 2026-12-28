@@ -19,6 +19,7 @@
 		6936AD9ADBE1C558D8F46B64 /* MacAudioReactiveEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A193371DBCFB8DBEB0B1B6E /* MacAudioReactiveEngine.swift */; };
 		FE7C1A4CDADACD3D286B0461 /* YaldirEmblem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B13C8484ED5E7A2778F57AF /* YaldirEmblem.swift */; };
 		BF533D116A34B7B0C98EC8B9 /* SharedControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15062B365152B68B740AA067 /* SharedControls.swift */; };
+		A46DBE8AB84A6249899E6FDF /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D053F86B3C49C6B3B702052B /* AboutView.swift */; };
 		4685B14C46407257F8C92BD0 /* YaldirIOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 997EF8C752A737A3C1E8F6BE /* YaldirIOSApp.swift */; };
 		57B4CE50739B7AF8983491FF /* IOSHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D27A4E08AF756CCEFBAF15A /* IOSHaptics.swift */; };
 		5F8192784088435E2DD51175 /* IOSMotionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D52550D9EE899968F1546654 /* IOSMotionEngine.swift */; };
@@ -44,6 +45,7 @@
 		6A193371DBCFB8DBEB0B1B6E /* MacAudioReactiveEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MacAudioReactiveEngine.swift"; path = "Sources/Yaldir/Engine/MacAudioReactiveEngine.swift"; sourceTree = SOURCE_ROOT; };
 		0B13C8484ED5E7A2778F57AF /* YaldirEmblem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "YaldirEmblem.swift"; path = "Sources/Yaldir/Views/YaldirEmblem.swift"; sourceTree = SOURCE_ROOT; };
 		15062B365152B68B740AA067 /* SharedControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SharedControls.swift"; path = "Sources/Yaldir/Views/SharedControls.swift"; sourceTree = SOURCE_ROOT; };
+		D053F86B3C49C6B3B702052B /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AboutView.swift"; path = "Sources/Yaldir/Views/AboutView.swift"; sourceTree = SOURCE_ROOT; };
 		997EF8C752A737A3C1E8F6BE /* YaldirIOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "YaldirIOSApp.swift"; path = "iOS/YaldirIOSApp.swift"; sourceTree = SOURCE_ROOT; };
 		0D27A4E08AF756CCEFBAF15A /* IOSHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "IOSHaptics.swift"; path = "iOS/IOSHaptics.swift"; sourceTree = SOURCE_ROOT; };
 		D52550D9EE899968F1546654 /* IOSMotionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "IOSMotionEngine.swift"; path = "iOS/IOSMotionEngine.swift"; sourceTree = SOURCE_ROOT; };
@@ -93,6 +95,7 @@
 				6A193371DBCFB8DBEB0B1B6E /* MacAudioReactiveEngine.swift */,
 				0B13C8484ED5E7A2778F57AF /* YaldirEmblem.swift */,
 				15062B365152B68B740AA067 /* SharedControls.swift */,
+				D053F86B3C49C6B3B702052B /* AboutView.swift */,
 			);
 			name = SharedCore;
 			sourceTree = "<group>";
@@ -207,6 +210,7 @@
 				6936AD9ADBE1C558D8F46B64 /* MacAudioReactiveEngine.swift in Sources */,
 				FE7C1A4CDADACD3D286B0461 /* YaldirEmblem.swift in Sources */,
 				BF533D116A34B7B0C98EC8B9 /* SharedControls.swift in Sources */,
+				A46DBE8AB84A6249899E6FDF /* AboutView.swift in Sources */,
 				4685B14C46407257F8C92BD0 /* YaldirIOSApp.swift in Sources */,
 				57B4CE50739B7AF8983491FF /* IOSHaptics.swift in Sources */,
 				5F8192784088435E2DD51175 /* IOSMotionEngine.swift in Sources */,

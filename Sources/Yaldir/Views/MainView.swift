@@ -52,6 +52,7 @@ struct MainView: View {
     @State private var selectedTab: YaldirTab = .color
     @State private var showDevicePopover = false
     @State private var showPacketPopover = false
+    @State private var showAboutSheet = false
 
     private var ambientColors: [Color] {
         guard ble.deviceState.isPowerOn else {
@@ -138,6 +139,12 @@ struct MainView: View {
 
                 footerBar
             }
+        }
+        .sheet(isPresented: $showAboutSheet) {
+            AboutView(showCloseButton: true)
+                .environmentObject(lang)
+                .frame(width: 410, height: 420)
+                .preferredColorScheme(.dark)
         }
     }
 
@@ -331,6 +338,24 @@ struct MainView: View {
             }
 
             Spacer()
+
+            // About button
+            Button {
+                showAboutSheet = true
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 10.5))
+                    Text(L("Hakkında", "About"))
+                        .font(.system(size: 10.5, weight: .medium))
+                }
+                .foregroundStyle(.white.opacity(0.55))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(Color.white.opacity(0.06)))
+            }
+            .buttonStyle(.plain)
+            .help(L("Yaldır Hakkında & GitHub", "About Yaldır & GitHub"))
 
             Button {
                 showPacketPopover.toggle()
