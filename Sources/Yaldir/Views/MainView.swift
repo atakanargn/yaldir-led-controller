@@ -38,15 +38,6 @@ struct MainView: View {
         guard ble.deviceState.isPowerOn else {
             return [Color(white: 0.14), Color(white: 0.08)]
         }
-        if ble.activeMode == .liveFX || ble.activeMode == .game || ble.activeMode == .focus {
-            let preview = ble.liveStripPreview
-            let picks = [0, 6, 13, 19].compactMap { idx -> Color? in
-                guard idx < preview.count, preview[idx].value > 5 else { return nil }
-                return preview[idx].vividSwiftUIColor
-            }
-            if picks.count >= 2 { return picks }
-            if let one = picks.first { return [one, one.opacity(0.4)] }
-        }
         switch selectedTab {
         case .color:
             return [ble.selectedColor.vividSwiftUIColor, ble.selectedColor.vividSwiftUIColor.opacity(0.35)]

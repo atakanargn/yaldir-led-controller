@@ -64,6 +64,9 @@ final class BLEManager: NSObject, ObservableObject {
     /// Broadcasts owner ID whenever a mode claims exclusive control so competing streaming loops stop cleanly.
     let modeClaimSubject = PassthroughSubject<String, Never>()
 
+    /// Closed-loop BLE V-Sync callback: fires as soon as the controller finishes processing the previous live frame.
+    var onLiveFrameAcknowledged: (() -> Void)?
+
     // MARK: - Private BLE Properties
 
     private var centralManager: CBCentralManager!
@@ -77,6 +80,8 @@ final class BLEManager: NSObject, ObservableObject {
     private var reconnectWorkItem: DispatchWorkItem?
     private var reconnectDelay: TimeInterval = 1.5
     private var rssiTimer: Timer?
+    private var isLiveFrameInFlight = false
+    private var liveWatchdogWorkItem: DispatchWorkItem?
 
     // Throttling for smooth slider / wheel dragging
     private var lastWriteTime: Date = .distantPast
@@ -98,7 +103,12 @@ final class BLEManager: NSObject, ObservableObject {
     }
 
     func claimExclusiveControl(owner: String, mode: LEDOperatingMode) {
-        activeMode = mode
+        if activeMode != mode {
+            activeMode = mode
+        }
+        isLiveFrameInFlight = false
+        liveWatchdogWorkItem?.cancel()
+        liveWatchdogWorkItem = nil
         modeClaimSubject.send(owner)
     }
 
@@ -232,14 +242,37 @@ final class BLEManager: NSObject, ObservableObject {
         }
     }
 
-    /// Direct low-latency 20-segment frame output for Live FX, 1D LED Games, and Focus Progress Bar.
-    func streamLiveSegments(_ segments: [HSVColor], brightness: Double = 100.0, logFrame: Bool = false) {
-        let normalized = segments.count >= 20 ? Array(segments.prefix(20)) : (segments + Array(repeating: HSVColor.off, count: max(0, 20 - segments.count)))
-        liveStripPreview = normalized.map { $0.withValue($0.value * brightness / 100.0) }
-        guard status.isConnected else { return }
+    /// Closed-loop zero-backlog 20-segment stream frame for Live FX, 1D LED Games, and Focus timers.
+    /// Does not mutate @Published properties on BLEManager so MainView never re-renders at stream FPS.
+    @discardableResult
+    func streamLiveSegments(_ segments: [HSVColor], brightness: Double = 100.0, paced: Bool = false) -> Bool {
+        guard status.isConnected else { return false }
+        if paced && isLiveFrameInFlight {
+            return false
+        }
         ensurePowerOnIfNeeded()
-        let payload = ZenggeProtocol.segmentColorsPayload(normalized, masterBrightness: brightness)
-        writeRaw(payload: payload, cmdId: ZenggeProtocol.cmdIdControl, label: logFrame ? "E5 03 LIVE STREAM" : nil)
+
+        if paced {
+            isLiveFrameInFlight = true
+            liveWatchdogWorkItem?.cancel()
+            let watchdog = DispatchWorkItem { [weak self] in
+                guard let self, self.isLiveFrameInFlight else { return }
+                self.isLiveFrameInFlight = false
+                self.onLiveFrameAcknowledged?()
+            }
+            liveWatchdogWorkItem = watchdog
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.16, execute: watchdog)
+        }
+
+        let payload = ZenggeProtocol.segmentColorsPayload(segments, masterBrightness: brightness)
+        writeRaw(payload: payload, cmdId: ZenggeProtocol.cmdIdControl, label: nil)
+        return true
+    }
+
+    func resetLiveStreamState() {
+        isLiveFrameInFlight = false
+        liveWatchdogWorkItem?.cancel()
+        liveWatchdogWorkItem = nil
     }
 
     func applyAnimationPreset(_ preset: AnimationPreset) {
@@ -715,21 +748,42 @@ extension BLEManager: CBPeripheralDelegate {
         guard error == nil, let value = characteristic.value else { return }
         Task { @MainActor in
             guard let parsed = ZenggeProtocol.unwrapNotification(value) else { return }
+
+            let isStreaming = (activeMode == .liveFX || activeMode == .game)
+            if isStreaming && isLiveFrameInFlight {
+                isLiveFrameInFlight = false
+                liveWatchdogWorkItem?.cancel()
+                liveWatchdogWorkItem = nil
+                onLiveFrameAcknowledged?()
+            }
+
             if let state = ZenggeProtocol.parseEA81State(parsed.payload) {
-                deviceState = state
-                isMusicActive = (state.rawModeByte == 0x62)
-                lastRxSummary = String(
+                if isStreaming {
+                    // Avoid triggering 15Hz SwiftUI re-renders of MainView while streaming frames
+                    if deviceState.isPowerOn != state.isPowerOn {
+                        deviceState.isPowerOn = state.isPowerOn
+                    }
+                    return
+                }
+                if deviceState != state {
+                    deviceState = state
+                }
+                let musicNow = (state.rawModeByte == 0x62)
+                if isMusicActive != musicNow {
+                    isMusicActive = musicNow
+                }
+                let summary = String(
                     format: "PID 0x%04X · %d LED · Mod 0x%02X",
                     state.productId, state.ledCount, state.rawModeByte
                 )
-                // Only log non-stream RX notifications so packet inspector stays readable
-                if activeMode != .liveFX && activeMode != .game {
-                    appendLog(
-                        direction: .rx,
-                        label: String(format: "0x%02X EA 81", parsed.cmdId),
-                        bytes: parsed.payload
-                    )
+                if lastRxSummary != summary {
+                    lastRxSummary = summary
                 }
+                appendLog(
+                    direction: .rx,
+                    label: String(format: "0x%02X EA 81", parsed.cmdId),
+                    bytes: parsed.payload
+                )
             }
         }
     }
