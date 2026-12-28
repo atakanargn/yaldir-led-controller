@@ -36,16 +36,32 @@ Streams real-time 20-segment frames over `E5 03` using closed-loop ACK pacing (e
 - **Dual Strobe** — Split red/blue synchronized strobe bursts.
 
 ### Playable 1D LED Arcade
-Play physical games directly on your room's LED strip, mirrored live inside the macOS window with low-latency keyboard controls:
+Play physical games directly on your room's LED strip, mirrored live inside the macOS window with low-latency keyboard controls and BLE V-Sync:
 - **LED Pong (1P Solo & 2P Duel)** — Defend the strike zone (`Space` / `A` for Left, `L` for Right). Perfect edge timing triggers a **SMASH** multiplier and escalates ball heat and speed. First to 5 wins in 2P Duel.
 - **Reflex Hunter** — Catch a sweeping cursor inside a shrinking golden target zone (`Space`). Tracks personal high scores and lives.
 - **Tug of War (1P vs Bot or 2P)** — Rapidly mash `A` vs `L` to drag the glowing light boundary across all 20 zones to your side.
+- **Color Memory (Simon)** — Watch an escalating 4-zone color sequence flash across your physical LED strip and repeat it with keys `1–4` or on-screen pads.
+
+### Smart Mac Telemetry, Wellness & Local REST API
+- **Live CPU Load Meter** — Samples native macOS CPU load (`host_processor_info`) and renders a live green-to-crimson thermal bar across all 20 LED zones.
+- **Battery Charge Gauge** — Reads MacBook battery percentage and AC charging state (`IOKit.ps`) with a flowing charging wave.
+- **Ambient LED Clock** — Displays wall-clock hours, minutes, and a gliding white-magenta second hand directly across the strip.
+- **4-7-8 Guided Breathing Coach** — Physical mindfulness light routine: 4s ocean-cyan expansion (inhale), 7s shimmering hold, 8s soothing indigo contraction (exhale).
+- **Circadian Solar Sync** — Automatically adapts room color temperature (`2000K`–`5800K`) throughout the day.
+- **Morse Code Light Beacon** — Type any text (`SOS`, `YALDIR`, custom messages) to flash real International Morse Code across your room.
+- **Dual-Source Music Reactive Sync** — Choose between **Mac Desktop Microphone Live VU / Center Bass / Rainbow Beat / Fire Energy** (`AVAudioEngine` + BLE V-Sync) or the controller's **Built-in Hardware Mic** (`E1 05`).
+- **Bilingual Live UI (`TR` / `EN`)** — Instant one-click Turkish and English interface switching (`Cmd + Shift + L`) across every tab, preset, game, and menu bar item.
+- **Localhost HTTP Automation API (`127.0.0.1:55770`)** — Optional loopback-only REST server (`Network.framework`) for Apple Shortcuts, Raycast, Stream Deck, and CI/CD build alerts:
+  - `GET /status` — Connection state, power, active mode, MTU, RSSI, color hex
+  - `POST /power` — `{"on": true}` or toggle
+  - `POST /color` — `{"hex": "#00E5FF"}` or `{"hue": 185, "sat": 100, "val": 90}`
+  - `POST /bounce` — `{"effect": "elasticBounce" | "gravityBounce" | "particleCollider" | "proceduralFire" | ...}`
+  - `POST /flash` — `{"hue": 120, "times": 3}` (notification/build alert flash that automatically restores previous lighting)
 
 ### Focus Timers, Saved Scenes & Desktop Integration
 - **Pomodoro Progress Strip** — Converts your physical LED strip into an ambient 20-segment progress bar during focus blocks (`10/2`, `25/5`, `50/10` min) and transitions to gentle emerald breathing during breaks.
 - **Sleep Fade-Out** — Gradually shifts toward warm ember and dims to off (`5`, `15`, `30`, `60` min) before sending hardware power off (`E0 01 00 24`).
 - **Sunrise Simulation** — Organic warm-up curve from deep crimson through amber to daylight (`1`, `5`, `15` min).
-- **Hardware Mic Music Sync (`E1 05`)** — 12 built-in controller microphone modes with sensitivity and brightness sliders, exiting cleanly back to solid color without leaving LEDs dark.
 - **Saved Scenes & Menu Bar Extra** — Persist favorite solid, segment, or animation setups and control power, brightness, colors, Bounce Mode, and scenes right from the macOS menu bar.
 - **Live BLE Protocol Console** — Built-in TX/RX hex inspector in the studio footer for debugging and protocol exploration.
 
@@ -93,8 +109,10 @@ On first launch, grant macOS Bluetooth permission when prompted. Ensure any vend
 | --- | --- |
 | `Cmd + P` | Toggle LED power ON / OFF |
 | `Cmd + B` | Start / stop Elastic Bounce Mode |
+| `Cmd + Shift + L` | Switch UI language (`TR` / `EN`) |
 | `Space` / `A` / `Left` | Primary action / Player 1 hit in LED Games |
 | `L` / `Right` | Player 2 hit in LED Pong Duel & Tug of War |
+| `1` / `2` / `3` / `4` | Color pads in Simon Color Memory |
 
 ---
 
@@ -149,25 +167,32 @@ yaldir-led-controller/
 │   └── generate_icon.swift           # Procedural macOS AppIcon.icns generator
 └── Sources/Yaldir/
     ├── YaldirApp.swift               # App entry point, WindowGroup, MenuBarExtra, shortcuts
+    ├── Localization/
+    │   └── Localization.swift        # Instant TR / EN bilingual string & preset translator
     ├── Models/
     │   ├── LEDModels.swift           # HSVColor, AnimationPreset catalog (20), SavedScene, telemetry
     │   ├── SavedSceneStore.swift     # Persistent UserDefaults scene library
     │   └── ZenggeProtocol.swift      # Transport v0 framer, E5/E0/E1 encoders, EA 81 parser
     ├── Bluetooth/
-    │   └── BLEManager.swift          # CoreBluetooth central, auto-reconnect, MTU wait, stream API
+    │   └── BLEManager.swift          # CoreBluetooth central, auto-reconnect, MTU wait, BLE V-Sync
     ├── Engine/
-    │   ├── LiveEffectsEngine.swift   # 14 FPS Bounce, Gravity, Collider, Fire, Matrix, Plasma engine
-    │   ├── LEDGameEngine.swift       # 1D LED Pong (1P/2P), Reflex Hunter, Tug of War engine
+    │   ├── LiveEffectsEngine.swift   # BLE V-Sync Bounce, Gravity, Collider, Fire, Matrix, Plasma
+    │   ├── LEDGameEngine.swift       # LED Pong (1P/2P), Reflex Hunter, Tug of War, Color Memory
+    │   ├── SmartModesEngine.swift    # CPU meter, battery gauge, ambient clock, 4-7-8, circadian, Morse
+    │   ├── MacAudioReactiveEngine.swift # AVAudioEngine desktop mic VU & bass reactive engine
     │   └── FocusTimerEngine.swift    # Pomodoro progress strip, Sleep Fade, Sunrise routines
+    ├── Server/
+    │   └── LocalAPIServer.swift      # Loopback HTTP REST API (127.0.0.1:55770)
     └── Views/
-        ├── MainView.swift            # Ambient dark studio shell, device picker, BLE packet console
+        ├── MainView.swift            # Ambient dark studio shell, TR/EN toggle, BLE packet console
         ├── ColorControlView.swift    # Custom HSV color wheel, sliders, whites, quick swatches
         ├── AnimationView.swift       # Hardware E5 02 preset gallery + custom animation studio
-        ├── LiveFXView.swift          # Bounce & procedural shader dashboard + live 20-LED bar
+        ├── LiveFXView.swift          # Bounce & procedural shader dashboard + Metal 20-LED bar
         ├── GamesView.swift           # Keyboard-driven 1D LED arcade interface
         ├── SegmentPainterView.swift  # Drag-to-paint 20-zone strip canvas
+        ├── SmartModesView.swift      # Telemetry, breathing, clock, Morse beacon & Local API controls
         ├── FocusView.swift           # Focus timers + saved scenes manager
-        ├── MusicView.swift           # Hardware microphone rhythm controls
+        ├── MusicView.swift           # Dual-source Mac Mic VU & hardware mic rhythm controls
         └── MenuBarView.swift         # Native macOS menu bar quick controller
 ```
 
