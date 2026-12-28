@@ -3,33 +3,34 @@ import AppKit
 
 struct GamesView: View {
     @EnvironmentObject var games: LEDGameEngine
+    @EnvironmentObject var lang: LanguageManager
     @State private var keyMonitor: Any?
 
     var body: some View {
         VStack(spacing: 16) {
-            // Game selector cards
-            HStack(spacing: 10) {
+            // Game selector cards (5 games)
+            HStack(spacing: 8) {
                 ForEach(LEDGameKind.allCases) { kind in
                     let active = (games.selectedGame == kind)
                     Button {
                         games.selectGame(kind)
                     } label: {
-                        VStack(spacing: 6) {
+                        VStack(spacing: 5) {
                             Image(systemName: kind.icon)
-                                .font(.system(size: 16, weight: .semibold))
+                                .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(active ? .black : .white.opacity(0.8))
-                            Text(kind.rawValue)
-                                .font(.system(size: 11.5, weight: .bold))
+                            Text(kind.title)
+                                .font(.system(size: 11, weight: .bold))
                                 .foregroundStyle(active ? .black : .white.opacity(0.9))
                                 .lineLimit(1)
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
+                        .padding(.vertical, 10)
                         .background(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            RoundedRectangle(cornerRadius: 11, style: .continuous)
                                 .fill(active ? Color.white : Color.white.opacity(0.06))
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    RoundedRectangle(cornerRadius: 11, style: .continuous)
                                         .stroke(Color.white.opacity(active ? 0 : 0.09), lineWidth: 1)
                                 )
                         )
@@ -38,44 +39,43 @@ struct GamesView: View {
                 }
             }
 
-            // Arcade Arena Stage (mirrors the real 20-segment LED strip live!)
+            // Arcade Arena Stage
             VStack(spacing: 16) {
-                // Scoreboard row
-                HStack(spacing: 16) {
+                HStack(spacing: 14) {
                     if games.selectedGame == .pongDuel || games.selectedGame == .tugOfWar {
-                        scorePill(title: "SOL (A)", value: "\(games.scoreLeft)", color: .cyan)
+                        scorePill(title: L("SOL (A)", "LEFT (A)"), value: "\(games.scoreLeft)", color: .cyan)
                         Spacer()
                         if games.selectedGame == .tugOfWar {
-                            Toggle("Bot Rakip", isOn: $games.tugBotEnabled)
+                            Toggle(L("Bot Rakip", "Bot Opponent"), isOn: $games.tugBotEnabled)
                                 .toggleStyle(.switch)
                                 .controlSize(.small)
                                 .font(.system(size: 11.5, weight: .medium))
                         } else {
-                            scorePill(title: "KOMBO", value: "x\(games.combo)", color: .orange)
+                            scorePill(title: L("KOMBO", "COMBO"), value: "x\(games.combo)", color: .orange)
                         }
                         Spacer()
-                        scorePill(title: "SAĞ (L)", value: "\(games.scoreRight)", color: .pink)
+                        scorePill(title: L("SAĞ (L)", "RIGHT (L)"), value: "\(games.scoreRight)", color: .pink)
                     } else {
-                        scorePill(title: "SKOR", value: "\(games.scoreLeft)", color: .cyan)
-                        scorePill(title: "REKOR", value: "\(games.highScore)", color: .yellow)
+                        scorePill(title: games.selectedGame == .colorMemory ? L("SEVİYE", "LEVEL") : L("SKOR", "SCORE"), value: "\(games.scoreLeft)", color: .cyan)
+                        scorePill(title: L("REKOR", "BEST"), value: "\(games.highScore)", color: .yellow)
                         if games.selectedGame == .reflexHunter {
-                            scorePill(title: "CAN", value: String(repeating: "●", count: max(0, games.lives)), color: .pink)
-                        } else {
-                            scorePill(title: "KOMBO", value: "x\(games.combo)", color: .green)
+                            scorePill(title: L("CAN", "LIVES"), value: String(repeating: "●", count: max(0, games.lives)), color: .pink)
+                        } else if games.selectedGame == .pongSolo {
+                            scorePill(title: L("KOMBO", "COMBO"), value: "x\(games.combo)", color: .green)
                         }
                         Spacer()
-                        if games.phase == .playing && games.measuredFPS > 0 {
-                            Text("BLE V-SYNC · \(games.measuredFPS) FPS")
-                                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                                .foregroundStyle(.black)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3.5)
-                                .background(Capsule().fill(Color.cyan))
-                        }
+                    }
+
+                    if games.phase == .playing && games.measuredFPS > 0 {
+                        Text("BLE V-SYNC · \(games.measuredFPS) FPS")
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3.5)
+                            .background(Capsule().fill(Color.cyan))
                     }
                 }
 
-                // Giant live LED strip arena
                 VStack(spacing: 8) {
                     LiveStripBar(colors: games.stripBuffer, height: 42)
 
@@ -95,9 +95,43 @@ struct GamesView: View {
                     }
                 }
 
-                // Tactile arcade action buttons + keyboard hints
-                HStack(spacing: 14) {
-                    if games.selectedGame == .pongDuel || (games.selectedGame == .tugOfWar && !games.tugBotEnabled) {
+                // Tactile controls per game type
+                if games.selectedGame == .colorMemory {
+                    HStack(spacing: 12) {
+                        let padNames = [
+                            L("1 · Kırmızı", "1 · Red"),
+                            L("2 · Yeşil", "2 · Green"),
+                            L("3 · Mavi", "3 · Blue"),
+                            L("4 · Sarı", "4 · Yellow")
+                        ]
+                        ForEach(0..<4, id: \.self) { idx in
+                            let col = LEDGameEngine.memoryZoneColors[idx]
+                            let lit = (games.memoryActivePad == idx)
+                            Button {
+                                games.pressMemoryPad(idx)
+                            } label: {
+                                Text(padNames[idx])
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(idx == 3 ? .black : .white)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 16)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                            .fill(col.swiftUIColor.opacity(lit ? 1.0 : 0.45))
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                                    .stroke(.white, lineWidth: lit ? 2.5 : 0.8)
+                                                    .opacity(lit ? 1 : 0.3)
+                                            )
+                                    )
+                                    .shadow(color: lit ? col.vividSwiftUIColor.opacity(0.85) : .clear, radius: 12)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(games.phase == .playing && games.memoryShowingSequence)
+                        }
+                    }
+                } else if games.selectedGame == .pongDuel || (games.selectedGame == .tugOfWar && !games.tugBotEnabled) {
+                    HStack(spacing: 14) {
                         Button {
                             games.pressLeftOrPrimary()
                         } label: {
@@ -107,7 +141,7 @@ struct GamesView: View {
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
                                     .background(RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.28)))
-                                Text(games.selectedGame == .tugOfWar ? "SOL ÇEK" : "SOL VUR")
+                                Text(games.selectedGame == .tugOfWar ? L("SOL ÇEK", "PULL LEFT") : L("SOL VUR", "HIT LEFT"))
                                     .font(.system(size: 13.5, weight: .bold))
                             }
                             .foregroundStyle(.black)
@@ -121,7 +155,7 @@ struct GamesView: View {
                             games.pressRight()
                         } label: {
                             HStack(spacing: 8) {
-                                Text(games.selectedGame == .tugOfWar ? "SAĞ ÇEK" : "SAĞ VUR")
+                                Text(games.selectedGame == .tugOfWar ? L("SAĞ ÇEK", "PULL RIGHT") : L("SAĞ VUR", "HIT RIGHT"))
                                     .font(.system(size: 13.5, weight: .bold))
                                 Text("L")
                                     .font(.system(size: 13, weight: .black, design: .monospaced))
@@ -135,42 +169,38 @@ struct GamesView: View {
                             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.pink))
                         }
                         .buttonStyle(.plain)
-                    } else {
-                        Button {
-                            games.pressLeftOrPrimary()
-                        } label: {
-                            HStack(spacing: 10) {
-                                Text("SPACE")
-                                    .font(.system(size: 12, weight: .black, design: .monospaced))
-                                    .padding(.horizontal, 9)
-                                    .padding(.vertical, 4)
-                                    .background(RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.2)))
-                                Text(primaryActionLabel)
-                                    .font(.system(size: 14, weight: .bold))
-                            }
-                            .foregroundStyle(.black)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .fill(games.phase == .playing ? Color.cyan : Color.white)
-                            )
-                        }
-                        .buttonStyle(.plain)
                     }
+                } else {
+                    Button {
+                        games.pressLeftOrPrimary()
+                    } label: {
+                        HStack(spacing: 10) {
+                            Text("SPACE")
+                                .font(.system(size: 12, weight: .black, design: .monospaced))
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 4)
+                                .background(RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.2)))
+                            Text(primaryActionLabel)
+                                .font(.system(size: 14, weight: .bold))
+                        }
+                        .foregroundStyle(.black)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(games.phase == .playing ? Color.cyan : Color.white)
+                        )
+                    }
+                    .buttonStyle(.plain)
                 }
 
                 // Bottom start/stop & brightness bar
                 HStack(spacing: 16) {
                     Button {
-                        if games.phase == .playing {
-                            games.stopGame()
-                        } else {
-                            games.startGame()
-                        }
+                        if games.phase == .playing { games.stopGame() } else { games.startGame() }
                     } label: {
                         Label(
-                            games.phase == .playing ? "Oyunu Bitir" : "Yeni Oyun Başlat",
+                            games.phase == .playing ? L("Oyunu Bitir", "Stop Game") : L("Yeni Oyun Başlat", "Start New Game"),
                             systemImage: games.phase == .playing ? "stop.circle.fill" : "play.circle.fill"
                         )
                         .font(.system(size: 12.5, weight: .semibold))
@@ -206,13 +236,15 @@ struct GamesView: View {
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.09), lineWidth: 1))
             )
 
-            // Tip card
             HStack(spacing: 10) {
                 Image(systemName: "keyboard.fill")
                     .foregroundStyle(.cyan)
-                Text("Klavye Kısayolları: SPACE veya A (Sol / Vuruş) · L veya Sağ Ok (2. Oyuncu) · Oyun doğrudan odandaki gerçek LED şeritte canlı oynanır.")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.white.opacity(0.62))
+                Text(L(
+                    "Klavye: SPACE / A (Sol), L / Sağ Ok (2P), 1-2-3-4 (Simon Hafıza) · BLE V-Sync ile odandaki gerçek LED şeritte oynanır.",
+                    "Keys: SPACE / A (Left), L / Right Arrow (2P), 1-2-3-4 (Color Memory) · Plays live on your physical LED strip via BLE V-Sync."
+                ))
+                .font(.system(size: 11.5))
+                .foregroundStyle(.white.opacity(0.62))
                 Spacer()
             }
             .padding(.horizontal, 14)
@@ -228,30 +260,33 @@ struct GamesView: View {
     }
 
     private var primaryActionLabel: String {
-        if games.phase != .playing { return "BAŞLAT" }
+        if games.phase != .playing { return L("BAŞLAT", "START") }
         switch games.selectedGame {
-        case .pongSolo: return "VUR!"
-        case .reflexHunter: return "YAKALA!"
-        case .tugOfWar: return "ÇEK!"
-        case .pongDuel: return "SOL VUR"
+        case .pongSolo: return L("VUR!", "HIT!")
+        case .reflexHunter: return L("YAKALA!", "CATCH!")
+        case .tugOfWar: return L("ÇEK!", "PULL!")
+        case .pongDuel: return L("SOL VUR", "HIT LEFT")
+        case .colorMemory: return L("BAŞLAT", "START")
         }
     }
 
     private var leftZoneCaption: String {
         switch games.selectedGame {
-        case .pongSolo: return "VURUŞ ALANI (1-4)"
-        case .pongDuel: return "OYUNCU 1 (A)"
+        case .pongSolo: return L("VURUŞ ALANI (1-4)", "STRIKE ZONE (1-4)")
+        case .pongDuel: return L("OYUNCU 1 (A)", "PLAYER 1 (A)")
         case .reflexHunter: return "LED 1"
-        case .tugOfWar: return "SOL TAKIM (A)"
+        case .tugOfWar: return L("SOL TAKIM (A)", "LEFT TEAM (A)")
+        case .colorMemory: return L("BÖLGE 1-2", "ZONES 1-2")
         }
     }
 
     private var rightZoneCaption: String {
         switch games.selectedGame {
-        case .pongSolo: return "DUVAR"
-        case .pongDuel: return "OYUNCU 2 (L)"
+        case .pongSolo: return L("DUVAR", "WALL")
+        case .pongDuel: return L("OYUNCU 2 (L)", "PLAYER 2 (L)")
         case .reflexHunter: return "LED 20"
-        case .tugOfWar: return games.tugBotEnabled ? "BOT" : "SAĞ TAKIM (L)"
+        case .tugOfWar: return games.tugBotEnabled ? "BOT" : L("SAĞ TAKIM (L)", "RIGHT TEAM (L)")
+        case .colorMemory: return L("BÖLGE 3-4", "ZONES 3-4")
         }
     }
 
@@ -276,20 +311,26 @@ struct GamesView: View {
     private func installKeyMonitor() {
         removeKeyMonitor()
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            // Ignore when typing in a text field
             if NSApp.keyWindow?.firstResponder is NSTextView {
                 return event
             }
             let chars = event.charactersIgnoringModifiers?.lowercased() ?? ""
-            if event.keyCode == 49 || chars == "a" || event.keyCode == 123 { // Space, A, Left Arrow
-                Task { @MainActor in
-                    games.pressLeftOrPrimary()
+            if games.selectedGame == .colorMemory {
+                if let digit = Int(chars), (1...4).contains(digit) {
+                    Task { @MainActor in games.pressMemoryPad(digit - 1) }
+                    return nil
                 }
+                if event.keyCode == 49 && games.phase != .playing {
+                    Task { @MainActor in games.startGame() }
+                    return nil
+                }
+                return event
+            }
+            if event.keyCode == 49 || chars == "a" || event.keyCode == 123 {
+                Task { @MainActor in games.pressLeftOrPrimary() }
                 return nil
-            } else if chars == "l" || event.keyCode == 124 { // L, Right Arrow
-                Task { @MainActor in
-                    games.pressRight()
-                }
+            } else if chars == "l" || event.keyCode == 124 {
+                Task { @MainActor in games.pressRight() }
                 return nil
             }
             return event
