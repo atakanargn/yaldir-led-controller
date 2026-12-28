@@ -108,14 +108,30 @@ struct HSVColor: Equatable, Hashable, Codable {
 }
 
 enum LEDOperatingMode: String, Equatable {
-    case solid = "Sabit Renk"
-    case segments = "Bölge Boyama"
-    case animation = "Animasyon"
-    case liveFX = "Canlı Efekt"
-    case game = "LED Oyun"
-    case focus = "Odak / Zamanlayıcı"
-    case music = "Müzik"
-    case unknown = "Bilinmiyor"
+    case solid
+    case segments
+    case animation
+    case liveFX
+    case game
+    case smart
+    case focus
+    case music
+    case unknown
+
+    @MainActor
+    var localizedName: String {
+        switch self {
+        case .solid: return L("Sabit Renk", "Solid Color")
+        case .segments: return L("Bölge Boyama", "Zone Painter")
+        case .animation: return L("Animasyon", "Animation")
+        case .liveFX: return L("Canlı Efekt", "Live FX")
+        case .game: return L("LED Oyun", "LED Arcade")
+        case .smart: return L("Akıllı Mod", "Smart Mode")
+        case .focus: return L("Odak / Zamanlayıcı", "Focus Timer")
+        case .music: return L("Müzik", "Music Sync")
+        case .unknown: return L("Bilinmiyor", "Unknown")
+        }
+    }
 }
 
 struct LEDDeviceState: Equatable {

@@ -11,12 +11,13 @@ final class BLEManager: NSObject, ObservableObject {
         case connecting(String)
         case connected(String)
 
+        @MainActor
         var label: String {
             switch self {
             case .bluetoothUnavailable(let msg): return msg
-            case .idle: return "Bağlı değil"
-            case .scanning: return "Cihaz aranıyor..."
-            case .connecting(let name): return "Bağlanıyor: \(name)"
+            case .idle: return L("Bağlı değil", "Disconnected")
+            case .scanning: return L("Cihaz aranıyor...", "Scanning...")
+            case .connecting(let name): return "\(L("Bağlanıyor", "Connecting")): \(name)"
             case .connected(let name): return name
             }
         }
@@ -749,7 +750,7 @@ extension BLEManager: CBPeripheralDelegate {
         Task { @MainActor in
             guard let parsed = ZenggeProtocol.unwrapNotification(value) else { return }
 
-            let isStreaming = (activeMode == .liveFX || activeMode == .game)
+            let isStreaming = (activeMode == .liveFX || activeMode == .game || activeMode == .smart || (activeMode == .music && !isMusicActive))
             if isStreaming && isLiveFrameInFlight {
                 isLiveFrameInFlight = false
                 liveWatchdogWorkItem?.cancel()
@@ -759,7 +760,6 @@ extension BLEManager: CBPeripheralDelegate {
 
             if let state = ZenggeProtocol.parseEA81State(parsed.payload) {
                 if isStreaming {
-                    // Avoid triggering 15Hz SwiftUI re-renders of MainView while streaming frames
                     if deviceState.isPowerOn != state.isPowerOn {
                         deviceState.isPowerOn = state.isPowerOn
                     }

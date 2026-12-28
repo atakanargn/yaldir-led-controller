@@ -3,29 +3,45 @@ import Combine
 import QuartzCore
 
 enum LiveEffectKind: String, CaseIterable, Identifiable {
-    case elasticBounce = "Bounce (Sekme)"
-    case gravityBounce = "Yerçekimi Bounce"
-    case particleCollider = "Parçacık Çarpışması"
-    case proceduralFire = "Canlı Şömine"
-    case matrixRain = "Matrix Yağmuru"
-    case auroraPlasma = "Plazma Dalgası"
-    case heartbeat = "Kalp Atışı"
-    case lightning = "Şimşek Fırtınası"
-    case dualStrobe = "Çakar (Kırmızı/Mavi)"
+    case elasticBounce = "elasticBounce"
+    case gravityBounce = "gravityBounce"
+    case particleCollider = "particleCollider"
+    case proceduralFire = "proceduralFire"
+    case matrixRain = "matrixRain"
+    case auroraPlasma = "auroraPlasma"
+    case heartbeat = "heartbeat"
+    case lightning = "lightning"
+    case dualStrobe = "dualStrobe"
 
     var id: String { rawValue }
 
+    @MainActor
+    var title: String {
+        switch self {
+        case .elasticBounce: return L("Bounce (Sekme)", "Elastic Bounce")
+        case .gravityBounce: return L("Yerçekimi Bounce", "Gravity Bounce")
+        case .particleCollider: return L("Parçacık Çarpışması", "Particle Collider")
+        case .proceduralFire: return L("Canlı Şömine", "Procedural Fire")
+        case .matrixRain: return L("Matrix Yağmuru", "Matrix Rain")
+        case .auroraPlasma: return L("Plazma Dalgası", "Aurora Plasma")
+        case .heartbeat: return L("Kalp Atışı", "Heartbeat Pulse")
+        case .lightning: return L("Şimşek Fırtınası", "Lightning Storm")
+        case .dualStrobe: return L("Çakar (Kırmızı/Mavi)", "Dual Strobe")
+        }
+    }
+
+    @MainActor
     var subtitle: String {
         switch self {
-        case .elasticBounce: return "Duvarlarda renk değiştiren 1-3 ışık topu"
-        case .gravityBounce: return "Gerçekçi yerçekimi ve sönümlü zıplama"
-        case .particleCollider: return "İki uçtan çarpışan parçacık ve şok dalgası"
-        case .proceduralFire: return "20 bölgeli gerçek zamanlı alev simülasyonu"
-        case .matrixRain: return "Dijital yeşil-turkuaz neon damlalar"
-        case .auroraPlasma: return "Üç harmonikli sıvı ışık dalgaları"
-        case .heartbeat: return "Merkezden yayılan çift ritim nabız"
-        case .lightning: return "Fırtına bulutu üzerinde ani elektrik çakması"
-        case .dualStrobe: return "İki yarım şerit senkron acil çakar"
+        case .elasticBounce: return L("Duvarlarda renk değiştiren 1-3 ışık topu", "1-3 light balls bouncing with wall sparks")
+        case .gravityBounce: return L("Gerçekçi yerçekimi ve sönümlü zıplama", "Realistic damped 1D gravity bounces")
+        case .particleCollider: return L("İki uçtan çarpışan parçacık ve şok dalgası", "Opposing particles colliding in a shockwave")
+        case .proceduralFire: return L("20 bölgeli gerçek zamanlı alev simülasyonu", "Real-time 20-zone thermal fireplace simulation")
+        case .matrixRain: return L("Dijital yeşil-turkuaz neon damlalar", "Decaying digital neon droplets")
+        case .auroraPlasma: return L("Üç harmonikli sıvı ışık dalgaları", "Three-harmonic liquid light interference")
+        case .heartbeat: return L("Merkezden yayılan çift ritim nabız", "Dual-beat pulse radiating from center")
+        case .lightning: return L("Fırtına bulutu üzerinde ani elektrik çakması", "Storm clouds with sudden electric flashes")
+        case .dualStrobe: return L("İki yarım şerit senkron acil çakar", "Alternating split red/blue strobe bursts")
         }
     }
 
@@ -59,13 +75,24 @@ enum LiveEffectKind: String, CaseIterable, Identifiable {
 }
 
 enum LivePaletteTheme: String, CaseIterable, Identifiable {
-    case rainbow = "Gökkuşağı"
-    case cyberpunk = "Cyberpunk"
-    case fire = "Ateş"
-    case ocean = "Okyanus"
-    case neon = "Neon"
+    case rainbow = "rainbow"
+    case cyberpunk = "cyberpunk"
+    case fire = "fire"
+    case ocean = "ocean"
+    case neon = "neon"
 
     var id: String { rawValue }
+
+    @MainActor
+    var title: String {
+        switch self {
+        case .rainbow: return L("Gökkuşağı", "Rainbow")
+        case .cyberpunk: return "Cyberpunk"
+        case .fire: return L("Ateş", "Fire")
+        case .ocean: return L("Okyanus", "Ocean")
+        case .neon: return "Neon"
+        }
+    }
 
     var hues: [Double] {
         switch self {

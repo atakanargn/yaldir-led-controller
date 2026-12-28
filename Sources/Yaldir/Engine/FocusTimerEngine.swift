@@ -2,17 +2,27 @@ import Foundation
 import Combine
 
 enum FocusRoutineKind: String, CaseIterable, Identifiable {
-    case pomodoro = "Pomodoro Şeridi"
-    case sleepFade = "Uyku Sönümü"
-    case sunrise = "Gün Doğumu"
+    case pomodoro
+    case sleepFade
+    case sunrise
 
     var id: String { rawValue }
 
+    @MainActor
+    var title: String {
+        switch self {
+        case .pomodoro: return L("Pomodoro Şeridi", "Pomodoro Strip")
+        case .sleepFade: return L("Uyku Sönümü", "Sleep Fade")
+        case .sunrise: return L("Gün Doğumu", "Sunrise Wake")
+        }
+    }
+
+    @MainActor
     var subtitle: String {
         switch self {
-        case .pomodoro: return "LED şerit fiziksel ilerleme çubuğuna dönüşür, molada yeşile geçer"
-        case .sleepFade: return "Süre boyunca ışığı yumuşakça kısıp otomatik kapatır"
-        case .sunrise: return "Gece kızılından sıcak gün ışığına kademeli uyanış"
+        case .pomodoro: return L("LED şerit fiziksel ilerleme çubuğuna dönüşür, molada yeşile geçer", "Turns the LED strip into a physical progress bar, breathing green on break")
+        case .sleepFade: return L("Süre boyunca ışığı yumuşakça kısıp otomatik kapatır", "Smoothly dims warm light to zero then powers off automatically")
+        case .sunrise: return L("Gece kızılından sıcak gün ışığına kademeli uyanış", "Gradual sunrise curve from deep crimson to bright daylight")
         }
     }
 
@@ -139,13 +149,15 @@ final class FocusTimerEngine: ObservableObject {
     private func updateStatusLabel() {
         switch routine {
         case .pomodoro:
-            statusText = isBreakPhase ? "Mola · Dinlenme Işığı" : "Odaklanma · Şerit İlerliyor"
+            statusText = isBreakPhase
+                ? L("Mola · Dinlenme Işığı", "Break · Relax Glow")
+                : L("Odaklanma · Şerit İlerliyor", "Focus · Strip Progressing")
         case .sleepFade:
             let pct = Int(((1.0 - progress) * 100).rounded())
-            statusText = "Yumuşak sönüm · Parlaklık %\(pct)"
+            statusText = L("Yumuşak sönüm · Parlaklık %\(pct)", "Soft fade · Brightness \(pct)%")
         case .sunrise:
             let pct = Int((progress * 100).rounded())
-            statusText = "Gün doğumu · %\(pct)"
+            statusText = L("Gün doğumu · %\(pct)", "Sunrise · \(pct)%")
         }
     }
 
