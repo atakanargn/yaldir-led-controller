@@ -25,8 +25,8 @@ final class LanguageManager: ObservableObject {
            let lang = AppLanguage(rawValue: saved) {
             language = lang
         } else {
-            let preferred = Locale.preferredLanguages.first?.lowercased() ?? "tr"
-            language = preferred.hasPrefix("tr") ? .tr : .en
+            // Turkish is the primary default language; English is one-click away
+            language = .tr
         }
     }
 

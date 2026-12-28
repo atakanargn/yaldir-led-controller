@@ -88,11 +88,11 @@ cat > "${CONTENTS_DIR}/Info.plist" << EOF
     <key>NSHumanReadableCopyright</key>
     <string>Copyright © 2026 Atakan Argın. MIT License.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>
-    <string>Yaldır requires Bluetooth access to connect directly to your RGB LED controller and manage colors, brightness, and animations.</string>
+    <string>Yaldır, Bluetooth RGB LED kontrolcüsüne doğrudan bağlanmak için Bluetooth erişimi gerektirir. / Yaldır requires Bluetooth access to connect directly to your RGB LED controller.</string>
     <key>NSBluetoothPeripheralUsageDescription</key>
-    <string>Yaldır communicates directly with Bluetooth RGB LED controllers.</string>
+    <string>Yaldır, Bluetooth RGB LED kontrolcüleri ile doğrudan iletişim kurar. / Yaldır communicates directly with Bluetooth RGB LED controllers.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Yaldır optionally uses your Mac microphone for real-time audio-reactive VU meter LED effects.</string>
+    <string>Yaldır, canlı ses tepkili VU metre efektleri için isteğe bağlı olarak Mac mikrofonunu kullanır. / Yaldır optionally uses your Mac microphone for live audio-reactive VU meter LED effects.</string>
 </dict>
 </plist>
 EOF

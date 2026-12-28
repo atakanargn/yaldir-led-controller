@@ -41,12 +41,12 @@
         <string>UIInterfaceOrientationPortrait</string>
     </array>
     <key>NSBluetoothAlwaysUsageDescription</key>
-    <string>Yaldır, Bluetooth RGB LED şeridine doğrudan bağlanıp renk, parlaklık, animasyon ve oyunları kontrol etmek için Bluetooth erişimi gerektirir.</string>
+    <string>Yaldır, Bluetooth RGB LED şeridine doğrudan bağlanmak için Bluetooth erişimi gerektirir. / Yaldır requires Bluetooth access to connect directly to your RGB LED strip.</string>
     <key>NSBluetoothPeripheralUsageDescription</key>
-    <string>Yaldır, Bluetooth RGB LED kontrolcüsü ile doğrudan iletişim kurar.</string>
+    <string>Yaldır, Bluetooth RGB LED kontrolcüsü ile doğrudan iletişim kurar. / Yaldır communicates directly with Bluetooth RGB LED controllers.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Yaldır, iPhone mikrofonuyla canlı ses senkronlu VU metre efektleri üretmek için mikrofon erişimi kullanır.</string>
+    <string>Yaldır, iPhone mikrofonuyla canlı VU metre efektleri üretmek için mikrofon erişimi kullanır. / Yaldır uses the iPhone microphone for live VU meter LED effects.</string>
     <key>NSMotionUsageDescription</key>
-    <string>Yaldır, jiroskop ile eğim topu ve salla-renk değiştir özellikleri için hareket sensörünü kullanır.</string>
+    <string>Yaldır, jiroskop eğim topu ve salla-değiştir özellikleri için hareket sensörünü kullanır. / Yaldır uses motion sensors for Gyro Tilt Ball and Shake triggers.</string>
 </dict>
 </plist>
