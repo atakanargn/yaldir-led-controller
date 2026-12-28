@@ -1,6 +1,6 @@
 # Step-by-Step Guide: Capturing & Decoding the Zengge BLE Protocol and Building Yaldır
 
-[Türkçe](REVERSE_ENGINEERING_GUIDE.md) · **English** · [Home (README)](../README.en.md)
+[Türkçe](REVERSE_ENGINEERING_GUIDE.md) · **English** · [Universal BLE Playbook](BLE_SNIFFING_PLAYBOOK.en.md) · [Home (README)](../README.en.md)
 
 This guide walks through the full engineering journey behind **Yaldır**: how we powered up an addressable Zengge Bluetooth Low Energy (BLE) RGB LED strip (`JACK V0.1`, Product ID `0x004C`), discovered its GATT services, captured its live wire packets **without decrypting or disassembling any vendor binary**, decoded the `E5` command family byte-by-byte, solved BLE bufferbloat with closed-loop **BLE V-Sync**, and built a lightweight native macOS & iOS studio and 1D LED arcade on top of it.
 

@@ -1,6 +1,6 @@
 # Zengge BLE LED Protokolü Reverse Engineering ve Yaldır Geliştirme Rehberi
 
-**Türkçe** · [English](REVERSE_ENGINEERING_GUIDE.en.md) · [Ana Sayfa (README)](../README.md)
+**Türkçe** · [English](REVERSE_ENGINEERING_GUIDE.en.md) · [Genel BLE Çözümleme Rehberi](BLE_SNIFFING_PLAYBOOK.md) · [Ana Sayfa (README)](../README.md)
 
 Bu rehber, üretici mobil uygulamasına kilitli çalışan bir Bluetooth Low Energy (BLE) adreslenebilir RGB LED şeridinin (`Zengge` / `JACK V0.1`, Product ID `0x004C`) haberleşme protokolünü **herhangi bir binary'yi decrypt veya disassemble etmeden** yalnızca standart BLE gözlemiyle nasıl çözdüğümüzü, raw packet'leri nasıl yakaladığımızı ve bu byte'ları nasıl gerçek zamanlı physics engine, 1D LED oyunları ve native macOS/iOS uygulamasına (**Yaldır**) dönüştürdüğümüzü adım adım anlatır.
 
@@ -22,6 +22,23 @@ Bu rehber, üretici mobil uygulamasına kilitli çalışan bir Bluetooth Low Ene
 ---
 
 ## 1. Ne Yapmak İstedik?
+
+<details open>
+<summary><strong>Bu Bölümdeki Terimler (Sözlük)</strong></summary>
+
+| Terim | Türkçe Karşılığı ve Kısa Açıklama |
+| --- | --- |
+| **BLE (Bluetooth Low Energy)** | Düşük enerjili Bluetooth standardı; akıllı LED, saat ve sensörler bu katmanla haberleşir. |
+| **Reverse Engineering** | Tersine mühendislik; bir sistemin belgelenmemiş çalışma biçimini ve protokolünü gözlemleyerek çözme süreci. |
+| **Binary / Decrypt / Disassemble** | Derlenmiş makine kodu dosyası / şifresini çözme / makine kodunu assembly'ye çevirme (bu projede **yapılmadı**). |
+| **Vendor App** | Cihazı üreten firmanın kendi resmi mobil uygulaması (burada `ZENGGE.app`). |
+| **Mobile Wrapper** | Mobil arayüzü masaüstünde çalıştıran ağır kapsayıcı katman. |
+| **Payload** | Bir veri paketinin başlık (header) dışındaki asıl anlamlı veri yükü. |
+| **GATT (Generic Attribute Profile)** | BLE cihazlarının servis ve veri kanallarını tanımlayan standart veri yapısı. |
+| **Native / Zero-Dependency** | Doğrudan işletim sisteminin kendi dili ve API'leriyle yazılmış, harici kütüphane gerektirmeyen yazılım. |
+| **Localhost REST API** | Sadece kendi bilgisayarından (`127.0.0.1`) erişilen yerel HTTP otomasyon arayüzü. |
+
+</details>
 
 ### Problem
 Piyasadaki pek çok uygun fiyatlı adreslenebilir RGB LED şerit (Zengge / SurpLife / Magic Home ekosistemi), yalnızca üreticinin mobil uygulamasıyla çalışacak şekilde kilitlidir:
@@ -46,6 +63,23 @@ flowchart LR
 ---
 
 ## 2. Adım 1 — Cihazı Takma ve BLE Advertising Keşfi
+
+<details open>
+<summary><strong>Bu Bölümdeki Terimler (Sözlük)</strong></summary>
+
+| Terim | Türkçe Karşılığı ve Kısa Açıklama |
+| --- | --- |
+| **Advertising** | Reklam yayını; bağlanılmamış BLE cihazının etrafa kimliğini ("ben buradayım") belirli aralıklarla duyurması. |
+| **Central / Peripheral** | Yöneten taraf (Mac/iPhone = Central) ve yönetilen çevre birimi (LED kontrolcüsü = Peripheral). |
+| **Single-Central Lock** | Tek bağlantı kilidi; aynı anda yalnızca 1 cihaz bağlanabilir, ikinci cihaz taramada kontrolcüyü göremez. |
+| **Scan / Dump** | Çevredeki BLE cihazlarını tarama / ham veriyi ekrana veya dosyaya dökme. |
+| **RSSI** | Alınan sinyal gücü göstergesi (dBm cinsinden; `-42` çok yakın, `-85` uzak). |
+| **Manufacturer Data / Service Data** | Üreticinin advertising paketi içine gömdüğü özel kimlik ve durum byte'ları (`0x005A` / `0x5A00`). |
+| **Byte Offset** | Bir veri dizisinde belirli bir byte'ın `0`'dan başlayan sıra konumu. |
+| **Reverse Byte Order (Little-Endian)** | Çok byte'lı verinin bellekte veya pakette sondan başa doğru dizilmesi. |
+| **Firmware / Parser** | Donanım içi gömülü yazılım / ham byte dizisini anlamlı alanlara ayıran çözücü kod. |
+
+</details>
 
 ### Kritik Ön Koşul: Single-Central BLE Kilidi
 LED şeridine güç verdiğinizde Bluetooth controller advertising yayınına başlar. Ancak bu controller'lar aynı anda **yalnızca tek bir BLE central** bağlantısı kabul eder:
@@ -120,6 +154,21 @@ Bu parser doğrudan [`ZenggeProtocol.parseServiceData(_:)`](../Sources/Yaldir/Mo
 
 ## 3. Adım 2 — GATT Service, Characteristic ve MTU Negotiation Tuzağı
 
+<details open>
+<summary><strong>Bu Bölümdeki Terimler (Sözlük)</strong></summary>
+
+| Terim | Türkçe Karşılığı ve Kısa Açıklama |
+| --- | --- |
+| **GATT Service / Characteristic** | BLE içindeki klasör (Service) ve onun içindeki okuma/yazma uç noktası (Characteristic). |
+| **UUID** | Servis ve karakteristikleri benzersiz tanımlayan 16-bit (`0xFF01`) veya 128-bit kimlik numarası. |
+| **WriteWithoutResponse** | Karşı taraftan BLE katmanı onayı beklemeden hızlı veri yazma modu (canlı akış için kritik). |
+| **Notify / CCCD (`0x2902`)** | Cihazın kendiliğinden durum bildirimi göndermesi / bu bildirimleri açan abonelik anahtarı. |
+| **TX / RX** | Transmit (gönderilen veri, Host -> LED) ve Receive (alınan veri, LED -> Host). |
+| **ATT MTU & MTU Negotiation** | Tek BLE paketinde taşınabilen maksimum byte boyutu (`20B` -> `182B`) ve bağlantı başında iki tarafın bu boyutta anlaşması. |
+| **Handshake / State Query** | İlk el sıkışma / cihazın güncel güç, mod ve LED sayısını isteyen durum sorgusu (`EA 81`). |
+
+</details>
+
 Cihaza `centralManager.connect(peripheral)` ile bağlanıp GATT tablosunu taradığımızda oldukça temiz bir yapı çıktı:
 
 | Tip | UUID | Properties | Görev |
@@ -147,6 +196,18 @@ RX <- 04 03 80 00 00 1b 1c 15 ea 81 02 00 4c 03 23 70 66 50 f0 00 00 50 00 00 00
 
 ## 4. Adım 3 — Legacy Zengge Komutları Neden Çalışmadı?
 
+<details open>
+<summary><strong>Bu Bölümdeki Terimler (Sözlük)</strong></summary>
+
+| Terim | Türkçe Karşılığı ve Kısa Açıklama |
+| --- | --- |
+| **Legacy** | Eski nesil; önceki donanım sürümlerinde çalışan ancak yeni seride terk edilen komut seti (`E1 01` / `E1 03`). |
+| **Notification** | Cihazın `0xFF02` üzerinden geri yolladığı anlık durum paketi. |
+| **Hardware Revision** | Aynı ürün ailesinin farklı işlemci veya firmware kullanan alt donanım sürümü (`Product ID 0x004C`, `LED v3`). |
+| **Wire (Over-the-Wire)** | Bluetooth hattından fiilen gidip gelen gerçek paket verisi. |
+
+</details>
+
 Açık kaynak Zengge / LEDnetWF / Magic Home repolarında belgelenmiş legacy komutları (`3B ...`, `E1 01`, `E1 03`) denediğimizde beklenmedik bir durumla karşılaştık:
 - Controller paketi alıyor ve `0xFF02` üzerinden `16 EA 81` notification'ı geri dönüyordu.
 - **Ama fiziksel LED şeridinde renk veya animasyon hiç değişmiyordu.**
@@ -158,6 +219,21 @@ Byte tahmini yapmak yerine vendor app'in aynı cihaza wire üzerinden tam olarak
 ---
 
 ## 5. Adım 4 — Gerçek Paketleri Nasıl Yakaladık?
+
+<details open>
+<summary><strong>Bu Bölümdeki Terimler (Sözlük)</strong></summary>
+
+| Terim | Türkçe Karşılığı ve Kısa Açıklama |
+| --- | --- |
+| **Runtime / `stderr`** | Çalışma zamanı / uygulamanın standart hata ve teşhis çıktısı kanalı. |
+| **BLE Layer** | Uygulamanın Bluetooth paketlerini hazırlayıp gönderen alt sürücü katmanı. |
+| **Raw Hex** | Ham onaltılık (0–9, A–F) byte gösterimi (örn. `e5 03 00 00`). |
+| **Binary Patch / Debugger Attach** | Uygulama dosyasını değiştirme / hata ayıklayıcı bağlama (ikisi de **yapılmadı**). |
+| **Timestamp** | Log satırının üretildiği milisaniye hassasiyetinde zaman damgası. |
+| **PacketLogger / HCI Snoop Log** | macOS ve Android'de işletim sistemi düzeyinde tüm Bluetooth trafiğini kaydeden resmi teşhis araçları. |
+| **Wireshark Display Filter** | Binlerce yakalanmış paket içinden sadece istenen BLE ATT komutlarını süzme kuralı. |
+
+</details>
 
 ### Kullandığımız Yöntem: Runtime `stderr` Log Yakalama (`open --stderr`)
 Apple Silicon Mac üzerinde çalışan vendor app (`ZENGGE.app`), kendi BLE layer'ındaki her `write` (`TX`) ve `onNotifyRead` (`RX`) olayını raw hex olarak doğrudan `stderr`'e yazıyordu.
@@ -190,13 +266,28 @@ Log dosyasını incelediğimizde aradığımız tüm wire verisi doğrudan karş
                             04af8000001b1c16ea8102004c0323a30250f000006400000000640000000100000000
 ```
 
-> **Başka BLE Cihazlar İçin Alternatif Capture Yöntemleri:** Eğer incelediğiniz farklı bir uygulamanın `stderr` logu yoksa iki standart yöntem kullanılır:
+> **Başka BLE Cihazlar İçin Alternatif Capture Yöntemleri:** Eğer incelediğiniz farklı bir uygulamanın `stderr` logu yoksa iki standart yöntem kullanılır (tüm detaylar için [Genel BLE Çözümleme Rehberi](BLE_SNIFFING_PLAYBOOK.md)):
 > 1. **macOS PacketLogger** (Apple *Additional Tools for Xcode*): Kernel-level tüm BLE HCI/ATT trafiğini yakalar.
 > 2. **Android Bluetooth HCI Snoop Log**: Geliştirici Seçenekleri'nden açılır, `adb bugreport` ile `btsnoop_hci.log` çekilir ve Wireshark'ta `btatt.opcode == 0x52 || btatt.opcode == 0x1b` display filter ile tüm write/notify paketleri analiz edilir.
 
 ---
 
 ## 6. Adım 5 — Raw Byte Analizi (Bit-Level Decoding)
+
+<details open>
+<summary><strong>Bu Bölümdeki Terimler (Sözlük)</strong></summary>
+
+| Terim | Türkçe Karşılığı ve Kısa Açıklama |
+| --- | --- |
+| **Framing / Header** | Çerçeveleme / paketin başına eklenen sıra numarası, uzunluk ve komut kimliği gibi meta veriler. |
+| **Single-Frame / Segmented Packet** | Tek MTU içine sığan paket / MTU'yu aştığı için birden fazla parçaya (`chunk`) bölünmüş paket. |
+| **Flag (`0x40`, `0x80`)** | Tek bir bitin açık/kapalı olmasıyla durum (ör. "parçalı paket" veya "son parça") bildiren işaret biti. |
+| **Sequence (`seq`)** | Her pakette 1 artan sıra numarası (0–255); kayıp veya parçalı paketleri birleştirmede kullanılır. |
+| **HSV (Hue / Saturation / Value)** | Renk tonu (0–360°), doygunluk (%0–100) ve parlaklık (%0–100) cinsinden renk modeli. |
+| **Bit Shifting (`<<`, `>>`) & Bitmask (`&`)** | İki sayıyı tek 16-bit tam sayıya sıkıştırmak veya geri ayırmak için bit kaydırma ve maskeleme işlemleri. |
+| **Byte Map** | Bir paketteki her byte pozisyonunun hangi alana karşılık geldiğini gösteren şema. |
+
+</details>
 
 Yakalanan raw hex verisini üç katmana ayırarak çözdük:
 
@@ -278,6 +369,18 @@ Byte:   0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 ...
 
 ## 7. Adım 6 — Vendor App Kapalıyken Standalone Live Doğrulama
 
+<details open>
+<summary><strong>Bu Bölümdeki Terimler (Sözlük)</strong></summary>
+
+| Terim | Türkçe Karşılığı ve Kısa Açıklama |
+| --- | --- |
+| **Process** | İşletim sisteminde çalışan uygulama süreci. |
+| **Standalone Script** | Başka bir uygulamaya veya projeye bağlı olmadan tek başına çalışan test betiği. |
+| **Codec (Encoder / Decoder)** | Anlamlı değerleri (ör. HSV renk) BLE byte paketine çeviren ve tersini yapan kod modülü. |
+| **Replay / Live Doğrulama** | Üretilen paketleri doğrudan fiziksel cihaza gönderip beklenen fiziksel tepkiyi teyit etme. |
+
+</details>
+
 Teoriyi doğrulamak için `ZENGGE.app` process'ini tamamen kapattık ve yalnızca yukarıdaki codec'i kullanan standalone bir Swift `CoreBluetooth` script'iyle sırayla şu komutları yolladık:
 1. `E5 03` Tam Kırmızı (75 B single packet)
 2. `E5 03` Tam Turkuaz (75 B single packet)
@@ -307,6 +410,26 @@ Fiziksel şerit her pakette anında tepki verdi. Vendor app bağımlılığı ta
 ---
 
 ## 8. Adım 7 — Paketleri Nasıl Kullandık? (BLE V-Sync, Physics, Arcade ve Mimari)
+
+<details open>
+<summary><strong>Bu Bölümdeki Terimler (Sözlük)</strong></summary>
+
+| Terim | Türkçe Karşılığı ve Kısa Açıklama |
+| --- | --- |
+| **MCU (Microcontroller)** | LED kontrolcü kutusunun içindeki küçük mikrodenetleyici işlemci. |
+| **Framebuffer** | Her pikselin o anki rengini tutan canlı görüntü tamponu (burada 20x1 LED şerit). |
+| **Blind Timer** | Karşı cihazın hazır olup olmadığını kontrol etmeden sabit aralıkla sürekli paket yollayan kör zamanlayıcı. |
+| **Throughput Benchmark / RTT** | Veri akış hızı ölçümü / Round-Trip Time (paketin gidip onayının geri dönme süresi, ms). |
+| **Packet Drop / Bufferbloat** | İşlenemeden düşen paket / gönderim kuyruğunun şişip gecikme (latency) biriktirmesi. |
+| **Closed-Loop ACK Pacing (BLE V-Sync)** | Bir sonraki frame'i ancak cihazın önceki frame onayını (`ACK`) göndermesinden sonra tetikleyen kapalı döngü senkronizasyon. |
+| **Watchdog** | Bir ACK paketi yolda kaybolursa akışın kilitlenmesini önleyen zaman aşımı kurtarıcısı (160 ms). |
+| **Zero-Allocation** | Her frame'de geçici bellek ayırıp çöp üretmeden doğrudan tek hedef buffer'a yazma tekniği. |
+| **`dt` (Delta Time) & Jitter** | İki kare arasında gerçekten geçen süre / BLE gecikmesindeki anlık dalgalanma. |
+| **Input Buffer** | Oyunlarda kare arasına denk gelen tuş basışlarını kısa süre (160 ms) saklayıp kaçırmayan tampon. |
+| **UI Re-Render / Single-Pass Canvas** | Arayüzün yeniden çizilmesi / 20 LED'i tek GPU çizim çağrısında çizen hafif tuval. |
+| **Exclusive Mode Ownership** | Aynı anda tek bir modun (ör. oyun veya efekt) BLE hattına sahip olmasını sağlayan kilit. |
+
+</details>
 
 `E5` protokolünü çözdükten sonra elimizde iki farklı kullanım modeli vardı:
 1. **On-Controller Hardware Engine (`E5 02`)**: Controller'ın kendi MCU'sunda **60 FPS** çalışan 100-pixel sahneler ve native Bounce (`dir=05`).
@@ -359,6 +482,7 @@ Maksimum performans ve minimum kaynak tüketimi için dört ek optimizasyon uygu
 
 ## İleri Okuma & Kaynaklar
 
-- Türkçe Ana Dokümantasyon: [README.md](../README.md)
-- İngilizce Rehber: [REVERSE_ENGINEERING_GUIDE.en.md](REVERSE_ENGINEERING_GUIDE.en.md)
+- Herhangi Bir BLE Cihaz İçin Genel Rehber: [BLE_SNIFFING_PLAYBOOK.md](BLE_SNIFFING_PLAYBOOK.md)
+- Yapay Zeka Agent Skill'i (`ble-protocol-decoder`): [.agents/skills/ble-protocol-decoder/SKILL.md](../.agents/skills/ble-protocol-decoder/SKILL.md)
+- Türkçe Ana Dokümantasyon: [README.md](../README.md) · [English Guide](REVERSE_ENGINEERING_GUIDE.en.md)
 - Hazır Universal macOS Sürümü: [v1.0.0 Releases](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0)
