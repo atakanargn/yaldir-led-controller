@@ -2,29 +2,34 @@ import SwiftUI
 
 struct ColorControlView: View {
     @EnvironmentObject var ble: BLEManager
+    @EnvironmentObject var lang: LanguageManager
 
-    private let quickSwatches: [(name: String, color: HSVColor)] = [
-        ("Kırmızı", .red),
-        ("Turuncu", .orange),
-        ("Kehribar", .amber),
-        ("Sarı", .yellow),
-        ("Limon", .lime),
-        ("Yeşil", .green),
-        ("Nane", .mint),
-        ("Turkuaz", .cyan),
-        ("Gökyüzü", .sky),
-        ("Mavi", .blue),
-        ("Mor", .purple),
-        ("Pembe", .magenta)
-    ]
+    private var quickSwatches: [(name: String, color: HSVColor)] {
+        [
+            (L("Kırmızı", "Red"), .red),
+            (L("Turuncu", "Orange"), .orange),
+            (L("Kehribar", "Amber"), .amber),
+            (L("Sarı", "Yellow"), .yellow),
+            (L("Limon", "Lime"), .lime),
+            (L("Yeşil", "Green"), .green),
+            (L("Nane", "Mint"), .mint),
+            (L("Turkuaz", "Cyan"), .cyan),
+            (L("Gökyüzü", "Sky"), .sky),
+            (L("Mavi", "Blue"), .blue),
+            (L("Mor", "Purple"), .purple),
+            (L("Pembe", "Magenta"), .magenta)
+        ]
+    }
 
-    private let whitePresets: [(name: String, kelvin: String, color: HSVColor)] = [
-        ("Sıcak", "2700K", HSVColor(hue: 32, saturation: 58, value: 100)),
-        ("Yumuşak", "3500K", HSVColor(hue: 36, saturation: 35, value: 100)),
-        ("Doğal", "4500K", HSVColor(hue: 40, saturation: 14, value: 100)),
-        ("Gün Işığı", "6000K", HSVColor(hue: 0, saturation: 0, value: 100)),
-        ("Soğuk", "7500K", HSVColor(hue: 205, saturation: 22, value: 100))
-    ]
+    private var whitePresets: [(name: String, kelvin: String, color: HSVColor)] {
+        [
+            (L("Sıcak", "Warm"), "2700K", HSVColor(hue: 32, saturation: 58, value: 100)),
+            (L("Yumuşak", "Soft"), "3500K", HSVColor(hue: 36, saturation: 35, value: 100)),
+            (L("Doğal", "Natural"), "4500K", HSVColor(hue: 40, saturation: 14, value: 100)),
+            (L("Gün Işığı", "Daylight"), "6000K", HSVColor(hue: 0, saturation: 0, value: 100)),
+            (L("Soğuk", "Cool"), "7500K", HSVColor(hue: 205, saturation: 22, value: 100))
+        ]
+    }
 
     var body: some View {
         HStack(spacing: 26) {
@@ -84,7 +89,7 @@ struct ColorControlView: View {
                 // Brightness Slider
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Label("Parlaklık", systemImage: "sun.max.fill")
+                        Label(L("Parlaklık", "Brightness"), systemImage: "sun.max.fill")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.9))
                         Spacer()
@@ -117,7 +122,7 @@ struct ColorControlView: View {
                 // Saturation Slider
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Label("Doygunluk", systemImage: "drop.halffull")
+                        Label(L("Doygunluk", "Saturation"), systemImage: "drop.halffull")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.9))
                         Spacer()
@@ -149,7 +154,7 @@ struct ColorControlView: View {
 
                 // White Temperatures
                 VStack(alignment: .leading, spacing: 9) {
-                    Text("Beyaz Tonları")
+                    Text(L("Beyaz Tonları", "White Temperatures"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.6))
 
@@ -186,7 +191,7 @@ struct ColorControlView: View {
 
                 // Quick Vivid Swatches
                 VStack(alignment: .leading, spacing: 9) {
-                    Text("Hızlı Renkler")
+                    Text(L("Hızlı Renkler", "Quick Swatches"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.6))
 

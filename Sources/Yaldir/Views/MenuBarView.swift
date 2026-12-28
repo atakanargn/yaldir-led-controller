@@ -5,6 +5,7 @@ struct MenuBarView: View {
     @EnvironmentObject var ble: BLEManager
     @EnvironmentObject var liveFX: LiveEffectsEngine
     @EnvironmentObject var sceneStore: SavedSceneStore
+    @EnvironmentObject var lang: LanguageManager
     @Environment(\.openWindow) private var openWindow
 
     private let miniSwatches: [HSVColor] = [
@@ -43,7 +44,7 @@ struct MenuBarView: View {
             // Quick Brightness
             VStack(alignment: .leading, spacing: 5) {
                 HStack {
-                    Text("Parlaklık")
+                    Text(L("Parlaklık", "Brightness"))
                         .font(.system(size: 11.5, weight: .medium))
                     Spacer()
                     Text("%\(ble.selectedColor.clampedValue)")
@@ -90,10 +91,10 @@ struct MenuBarView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "circle.dotted.and.circle")
                         .foregroundStyle(.cyan)
-                    Text("Bounce Modu")
+                    Text(L("Bounce Modu", "Bounce Mode"))
                         .font(.system(size: 12, weight: .semibold))
                     Spacer()
-                    Text(liveFX.isRunning && liveFX.selectedEffect == .elasticBounce ? "AÇIK" : "Başlat")
+                    Text(liveFX.isRunning && liveFX.selectedEffect == .elasticBounce ? L("AÇIK", "ON") : L("Başlat", "Start"))
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .foregroundStyle(liveFX.isRunning && liveFX.selectedEffect == .elasticBounce ? .cyan : .secondary)
                 }
@@ -106,7 +107,7 @@ struct MenuBarView: View {
             // Quick Saved Scenes
             if !sceneStore.scenes.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Sahneler")
+                    Text(L("Sahneler", "Scenes"))
                         .font(.system(size: 10.5, weight: .semibold))
                         .foregroundStyle(.secondary)
 
@@ -134,7 +135,7 @@ struct MenuBarView: View {
             Divider()
 
             HStack {
-                Button("Stüdyoyu Aç") {
+                Button(L("Stüdyoyu Aç", "Open Studio")) {
                     NSApp.activate(ignoringOtherApps: true)
                     if let win = NSApp.windows.first(where: { $0.title == "Yaldır" || $0.canBecomeMain }) {
                         win.makeKeyAndOrderFront(nil)
@@ -147,7 +148,7 @@ struct MenuBarView: View {
 
                 Spacer()
 
-                Button("Çıkış") {
+                Button(L("Çıkış", "Quit")) {
                     NSApp.terminate(nil)
                 }
                 .buttonStyle(.plain)

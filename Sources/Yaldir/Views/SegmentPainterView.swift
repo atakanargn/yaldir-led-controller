@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SegmentPainterView: View {
     @EnvironmentObject var ble: BLEManager
+    @EnvironmentObject var lang: LanguageManager
     @State private var brushColor: HSVColor = .cyan
     @State private var isEraser: Bool = false
 
@@ -16,10 +17,10 @@ struct SegmentPainterView: View {
             // Header info
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("20 Bölge Şerit Boyama (E5 03)")
+                    Text(L("20 Bölge Şerit Boyama (E5 03)", "20-Zone Strip Painter (E5 03)"))
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(.white)
-                    Text("Her bölgeye tıklayarak veya sürükleyerek kendi çok renkli sabit şeridini boya.")
+                    Text(L("Her bölgeye tıklayarak veya sürükleyerek kendi çok renkli sabit şeridini boya.", "Click or drag across zones to paint custom multi-color static segments."))
                         .font(.system(size: 11.5))
                         .foregroundStyle(.white.opacity(0.55))
                 }
@@ -81,24 +82,24 @@ struct SegmentPainterView: View {
             // Brush palette + Eraser + Transform tools
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("Fırça Rengi")
+                    Text(L("Fırça Rengi", "Brush Color"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.65))
                     Spacer()
 
                     HStack(spacing: 6) {
-                        toolButton("Tümünü Doldur", icon: "paintbrush.fill") {
+                        toolButton(L("Tümünü Doldur", "Fill All"), icon: "paintbrush.fill") {
                             let target = isEraser ? .off : brushColor
                             ble.applySegmentColors(Array(repeating: target, count: 20), throttled: false)
                         }
-                        toolButton("Kaydır", icon: "arrow.right.circle") {
+                        toolButton(L("Kaydır", "Shift"), icon: "arrow.right.circle") {
                             var shifted = ble.segmentColors
                             if let last = shifted.popLast() {
                                 shifted.insert(last, at: 0)
                                 ble.applySegmentColors(shifted, throttled: false)
                             }
                         }
-                        toolButton("Ayna", icon: "arrow.left.and.right.righttriangle.left.righttriangle.right") {
+                        toolButton(L("Ayna", "Mirror"), icon: "arrow.left.and.right.righttriangle.left.righttriangle.right") {
                             var mirrored = ble.segmentColors
                             for i in 0..<10 where (19 - i) < mirrored.count {
                                 mirrored[19 - i] = mirrored[i]
@@ -132,7 +133,7 @@ struct SegmentPainterView: View {
                     Button {
                         isEraser.toggle()
                     } label: {
-                        Label("Silgi", systemImage: "eraser.fill")
+                        Label(L("Silgi", "Eraser"), systemImage: "eraser.fill")
                             .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(isEraser ? .black : .white.opacity(0.8))
                             .padding(.horizontal, 11)
@@ -146,7 +147,7 @@ struct SegmentPainterView: View {
             // Master Segment Brightness
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Label("Bölge Parlaklığı", systemImage: "sun.max.fill")
+                    Label(L("Bölge Parlaklığı", "Zone Brightness"), systemImage: "sun.max.fill")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.75))
                     Spacer()
@@ -167,7 +168,7 @@ struct SegmentPainterView: View {
 
             // Multi-zone static presets
             VStack(alignment: .leading, spacing: 8) {
-                Text("Hazır Çok Renkli Temalar")
+                Text(L("Hazır Çok Renkli Temalar", "Multi-Zone Presets"))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.65))
 
@@ -187,7 +188,7 @@ struct SegmentPainterView: View {
                                     )
                                     .frame(height: 8)
 
-                                Text(preset.name)
+                                Text(LLabel(preset.name))
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(.white.opacity(0.9))
                             }

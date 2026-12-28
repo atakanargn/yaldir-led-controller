@@ -4,6 +4,7 @@ struct FocusView: View {
     @EnvironmentObject var ble: BLEManager
     @EnvironmentObject var focus: FocusTimerEngine
     @EnvironmentObject var sceneStore: SavedSceneStore
+    @EnvironmentObject var lang: LanguageManager
 
     @State private var selectedRoutine: FocusRoutineKind = .pomodoro
     @State private var newSceneName: String = ""
@@ -13,7 +14,7 @@ struct FocusView: View {
             VStack(alignment: .leading, spacing: 20) {
                 // Routine cards
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Akıllı Zamanlayıcılar & Otomasyon")
+                    Text(L("Akıllı Zamanlayıcılar & Otomasyon", "Focus Timers & Lighting Routines"))
                         .font(.system(size: 14.5, weight: .bold))
                         .foregroundStyle(.white)
 
@@ -35,7 +36,7 @@ struct FocusView: View {
                                                 .frame(width: 8, height: 8)
                                         }
                                     }
-                                    Text(kind.rawValue)
+                                    Text(kind.title)
                                         .font(.system(size: 13, weight: .bold))
                                         .foregroundStyle(active ? .black : .white)
                                     Text(kind.subtitle)
@@ -63,10 +64,10 @@ struct FocusView: View {
                     VStack(spacing: 14) {
                         HStack(alignment: .center, spacing: 16) {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(focus.isRunning ? focus.formattedRemaining : selectedRoutine.rawValue)
+                                Text(focus.isRunning ? focus.formattedRemaining : selectedRoutine.title)
                                     .font(.system(size: focus.isRunning ? 30 : 18, weight: .black, design: .monospaced))
                                     .foregroundStyle(.white)
-                                Text(focus.isRunning ? focus.statusText : "Süre seçip hemen başlat:")
+                                Text(focus.isRunning ? focus.statusText : L("Süre seçip hemen başlat:", "Pick a duration to start:"))
                                     .font(.system(size: 12))
                                     .foregroundStyle(.white.opacity(0.6))
                             }
@@ -77,7 +78,7 @@ struct FocusView: View {
                                 Button {
                                     focus.stop()
                                 } label: {
-                                    Label("Durdur", systemImage: "stop.fill")
+                                    Label(L("Durdur", "Stop"), systemImage: "stop.fill")
                                         .font(.system(size: 12.5, weight: .bold))
                                         .foregroundStyle(.white)
                                         .padding(.horizontal, 16)
@@ -127,10 +128,10 @@ struct FocusView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Kayıtlı Sahneler & Favoriler")
+                            Text(L("Kayıtlı Sahneler & Favoriler", "Saved Scenes & Favorites"))
                                 .font(.system(size: 14.5, weight: .bold))
                                 .foregroundStyle(.white)
-                            Text("Şu anki renk, bölge boyaması veya animasyonu tek tıkla geri çağırmak için kaydet.")
+                            Text(L("Şu anki renk, bölge boyaması veya animasyonu tek tıkla geri çağırmak için kaydet.", "Save your current color, 20-zone layout, or animation for one-click recall."))
                                 .font(.system(size: 11.5))
                                 .foregroundStyle(.white.opacity(0.55))
                         }
@@ -139,7 +140,7 @@ struct FocusView: View {
 
                     // Save current scene bar
                     HStack(spacing: 10) {
-                        TextField("Sahne adı (ör. Gece Kodlama)...", text: $newSceneName)
+                        TextField(L("Sahne adı (ör. Gece Kodlama)...", "Scene name (e.g. Late Night Coding)..."), text: $newSceneName)
                             .textFieldStyle(.plain)
                             .font(.system(size: 12.5))
                             .padding(.horizontal, 12)
@@ -157,7 +158,7 @@ struct FocusView: View {
                             sceneStore.add(captured)
                             newSceneName = ""
                         } label: {
-                            Label("Mevcut Işığı Kaydet", systemImage: "bookmark.fill")
+                            Label(L("Mevcut Işığı Kaydet", "Save Current Look"), systemImage: "bookmark.fill")
                                 .font(.system(size: 12, weight: .bold))
                                 .foregroundStyle(.black)
                                 .padding(.horizontal, 14)
@@ -228,31 +229,31 @@ struct FocusView: View {
         switch routine {
         case .pomodoro:
             return [
-                ("Hızlı · 10 / 2 dk", 10, 2),
-                ("Klasik · 25 / 5 dk", 25, 5),
-                ("Derin · 50 / 10 dk", 50, 10)
+                (L("Hızlı · 10 / 2 dk", "Quick · 10 / 2 min"), 10, 2),
+                (L("Klasik · 25 / 5 dk", "Classic · 25 / 5 min"), 25, 5),
+                (L("Derin · 50 / 10 dk", "Deep · 50 / 10 min"), 50, 10)
             ]
         case .sleepFade:
             return [
-                ("5 dk Sönüm", 5, 1),
-                ("15 dk Sönüm", 15, 1),
-                ("30 dk Sönüm", 30, 1),
-                ("60 dk Sönüm", 60, 1)
+                (L("5 dk Sönüm", "5 min Fade"), 5, 1),
+                (L("15 dk Sönüm", "15 min Fade"), 15, 1),
+                (L("30 dk Sönüm", "30 min Fade"), 30, 1),
+                (L("60 dk Sönüm", "60 min Fade"), 60, 1)
             ]
         case .sunrise:
             return [
-                ("Hızlı · 1 dk", 1, 1),
-                ("Yumuşak · 5 dk", 5, 1),
-                ("Doğal · 15 dk", 15, 1)
+                (L("Hızlı · 1 dk", "Quick · 1 min"), 1, 1),
+                (L("Yumuşak · 5 dk", "Soft · 5 min"), 5, 1),
+                (L("Doğal · 15 dk", "Natural · 15 min"), 15, 1)
             ]
         }
     }
 
     private func sceneKindLabel(_ kind: SavedScene.Kind) -> String {
         switch kind {
-        case .solid: return "Sabit"
-        case .segments: return "20 Bölge"
-        case .animation: return "Animasyon"
+        case .solid: return L("Sabit", "Solid")
+        case .segments: return L("20 Bölge", "20 Zones")
+        case .animation: return L("Animasyon", "Scene")
         }
     }
 }

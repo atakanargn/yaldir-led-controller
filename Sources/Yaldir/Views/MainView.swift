@@ -1,15 +1,30 @@
 import SwiftUI
 
 enum YaldirTab: String, CaseIterable, Identifiable {
-    case color = "Renk"
-    case animation = "Animasyon"
-    case liveFX = "Bounce & FX"
-    case games = "Oyunlar"
-    case segments = "Bölge"
-    case focus = "Odak & Sahne"
-    case music = "Müzik"
+    case color
+    case animation
+    case liveFX
+    case games
+    case segments
+    case smart
+    case focus
+    case music
 
     var id: String { rawValue }
+
+    @MainActor
+    var title: String {
+        switch self {
+        case .color: return L("Renk", "Color")
+        case .animation: return L("Animasyon", "Scenes")
+        case .liveFX: return "Bounce & FX"
+        case .games: return L("Oyunlar", "Games")
+        case .segments: return L("Bölge", "Zones")
+        case .smart: return L("Akıllı", "Smart")
+        case .focus: return L("Odak", "Focus")
+        case .music: return L("Müzik", "Music")
+        }
+    }
 
     var icon: String {
         switch self {
@@ -18,6 +33,7 @@ enum YaldirTab: String, CaseIterable, Identifiable {
         case .liveFX: return "circle.dotted.and.circle"
         case .games: return "gamecontroller.fill"
         case .segments: return "square.grid.3x1.below.line.grid.1x2"
+        case .smart: return "cpu.fill"
         case .focus: return "timer"
         case .music: return "waveform"
         }
@@ -29,6 +45,9 @@ struct MainView: View {
     @EnvironmentObject var liveFX: LiveEffectsEngine
     @EnvironmentObject var games: LEDGameEngine
     @EnvironmentObject var focus: FocusTimerEngine
+    @EnvironmentObject var smart: SmartModesEngine
+    @EnvironmentObject var macAudio: MacAudioReactiveEngine
+    @EnvironmentObject var lang: LanguageManager
 
     @State private var selectedTab: YaldirTab = .color
     @State private var showDevicePopover = false
@@ -53,10 +72,12 @@ struct MainView: View {
                 idx < ble.segmentColors.count ? ble.segmentColors[idx].vividSwiftUIColor : nil
             }
             return picks.count >= 2 ? picks : [.pink, .cyan]
+        case .smart:
+            return [.orange, .cyan, .indigo]
         case .focus:
             return [.cyan, .orange]
         case .music:
-            return ble.isMusicActive ? [.pink, .cyan, .purple] : [ble.selectedColor.vividSwiftUIColor, .indigo]
+            return (ble.isMusicActive || macAudio.isRunning) ? [.pink, .cyan, .purple] : [ble.selectedColor.vividSwiftUIColor, .indigo]
         }
     }
 
@@ -102,6 +123,8 @@ struct MainView: View {
                         GamesView()
                     case .segments:
                         SegmentPainterView()
+                    case .smart:
+                        SmartModesView()
                     case .focus:
                         FocusView()
                     case .music:
@@ -116,7 +139,7 @@ struct MainView: View {
     }
 
     private var headerBar: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             HStack(spacing: 10) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -142,7 +165,7 @@ struct MainView: View {
                         .font(.system(size: 18, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                     HStack(spacing: 6) {
-                        Text(ble.activeMode.rawValue)
+                        Text(ble.activeMode.localizedName)
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(.white.opacity(0.55))
                         if focus.isRunning {
@@ -156,6 +179,32 @@ struct MainView: View {
             .padding(.leading, 56)
 
             Spacer()
+
+            // Live TR / EN language toggle pill
+            HStack(spacing: 2) {
+                ForEach(AppLanguage.allCases) { item in
+                    let active = (lang.language == item)
+                    Button {
+                        withAnimation(.easeOut(duration: 0.15)) {
+                            lang.language = item
+                        }
+                    } label: {
+                        Text(item.rawValue)
+                            .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                            .foregroundStyle(active ? .black : .white.opacity(0.6))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4.5)
+                            .background(Capsule().fill(active ? Color.white : Color.clear))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(2.5)
+            .background(
+                Capsule()
+                    .fill(Color.white.opacity(0.07))
+                    .overlay(Capsule().stroke(Color.white.opacity(0.1), lineWidth: 1))
+            )
 
             // Device switcher pill
             Button {
@@ -202,7 +251,7 @@ struct MainView: View {
                 HStack(spacing: 7) {
                     Image(systemName: "power")
                         .font(.system(size: 13, weight: .bold))
-                    Text(ble.deviceState.isPowerOn ? "Açık" : "Kapalı")
+                    Text(ble.deviceState.isPowerOn ? L("Açık", "On") : L("Kapalı", "Off"))
                         .font(.system(size: 12.5, weight: .semibold))
                 }
                 .foregroundStyle(ble.deviceState.isPowerOn ? Color.black : Color.white.opacity(0.75))
@@ -230,35 +279,36 @@ struct MainView: View {
     }
 
     private var tabBar: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             ForEach(YaldirTab.allCases) { tab in
                 let isSelected = (selectedTab == tab)
                 let hasLiveDot = (tab == .liveFX && liveFX.isRunning)
                     || (tab == .games && games.phase == .playing)
+                    || (tab == .smart && smart.isRunning)
                     || (tab == .focus && focus.isRunning)
-                    || (tab == .music && ble.isMusicActive)
+                    || (tab == .music && (ble.isMusicActive || macAudio.isRunning))
 
                 Button {
                     withAnimation(.spring(response: 0.26, dampingFraction: 0.84)) {
                         selectedTab = tab
                     }
                 } label: {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 5) {
                         Image(systemName: tab.icon)
+                            .font(.system(size: 11, weight: .semibold))
+                        Text(tab.title)
                             .font(.system(size: 11.5, weight: .semibold))
-                        Text(tab.rawValue)
-                            .font(.system(size: 12, weight: .semibold))
                             .lineLimit(1)
                         if hasLiveDot {
                             Circle()
                                 .fill(Color.cyan)
-                                .frame(width: 5.5, height: 5.5)
+                                .frame(width: 5, height: 5)
                         }
                     }
                     .foregroundStyle(isSelected ? .white : .white.opacity(0.58))
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8.5)
-                    .padding(.horizontal, 4)
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, 3)
                     .background(
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .fill(isSelected ? Color.white.opacity(0.13) : Color.clear)
@@ -289,21 +339,20 @@ struct MainView: View {
                     .font(.system(size: 10.5, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.45))
             } else {
-                Text("Zengge E5 Doğrudan BLE Kontrol")
+                Text(L("Zengge E5 Doğrudan BLE Kontrol", "Zengge E5 Direct BLE Control"))
                     .font(.system(size: 10.5, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.38))
             }
 
             Spacer()
 
-            // Protocol packet inspector popover
             Button {
                 showPacketPopover.toggle()
             } label: {
                 HStack(spacing: 5) {
                     Image(systemName: "terminal")
                         .font(.system(size: 10))
-                    Text("BLE Konsol (\(ble.packetLog.count))")
+                    Text("\(L("BLE Konsol", "BLE Console")) (\(ble.packetLog.count))")
                         .font(.system(size: 10.5, design: .monospaced))
                 }
                 .foregroundStyle(.white.opacity(0.55))
@@ -329,7 +378,7 @@ struct MainView: View {
                         .foregroundStyle(.white.opacity(0.55))
                 }
                 .buttonStyle(.plain)
-                .help("Cihaz durumunu yenile")
+                .help(L("Cihaz durumunu yenile", "Refresh device state"))
             }
         }
         .padding(.horizontal, 22)
@@ -340,10 +389,10 @@ struct MainView: View {
     private var packetInspectorPopover: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Canlı BLE Protokol Konsolu")
+                Text(L("Canlı BLE Protokol Konsolu", "Live BLE Protocol Console"))
                     .font(.system(size: 12.5, weight: .bold))
                 Spacer()
-                Button("Temizle") {
+                Button(L("Temizle", "Clear")) {
                     ble.clearPacketLog()
                 }
                 .buttonStyle(.bordered)
@@ -351,7 +400,7 @@ struct MainView: View {
             }
 
             if ble.packetLog.isEmpty {
-                Text("Henüz paket kaydı yok.")
+                Text(L("Henüz paket kaydı yok.", "No packets logged yet."))
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 16)
@@ -399,13 +448,13 @@ struct MainView: View {
     private var devicePopoverView: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Bluetooth Cihazları")
+                Text(L("Bluetooth Cihazları", "Bluetooth Devices"))
                     .font(.system(size: 13, weight: .semibold))
                 Spacer()
                 Button {
                     ble.startScanning()
                 } label: {
-                    Label("Tara", systemImage: "antenna.radiowaves.left.and.right")
+                    Label(L("Tara", "Scan"), systemImage: "antenna.radiowaves.left.and.right")
                         .font(.system(size: 11, weight: .medium))
                 }
                 .buttonStyle(.bordered)
@@ -414,11 +463,11 @@ struct MainView: View {
 
             if ble.discoveredDevices.isEmpty {
                 VStack(spacing: 6) {
-                    Text(ble.status.isConnected ? "Bağlı: \(ble.connectedDeviceName)" : "Henüz cihaz bulunamadı.")
+                    Text(ble.status.isConnected ? "\(L("Bağlı", "Connected")): \(ble.connectedDeviceName)" : L("Henüz cihaz bulunamadı.", "No devices discovered yet."))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                     if !ble.status.isConnected {
-                        Button("Kayıtlı Cihaza Bağlan") {
+                        Button(L("Kayıtlı Cihaza Bağlan", "Reconnect Saved Device")) {
                             ble.connectToSavedOrScan()
                         }
                         .controlSize(.small)
@@ -434,19 +483,15 @@ struct MainView: View {
                                 Text(dev.name)
                                     .font(.system(size: 12, weight: .semibold))
                                 HStack(spacing: 6) {
-                                    if let mac = dev.macAddress {
-                                        Text(mac)
-                                    }
-                                    if let pid = dev.productId {
-                                        Text(String(format: "0x%04X", pid))
-                                    }
+                                    if let mac = dev.macAddress { Text(mac) }
+                                    if let pid = dev.productId { Text(String(format: "0x%04X", pid)) }
                                     Text("\(dev.rssi) dBm")
                                 }
                                 .font(.system(size: 10, design: .monospaced))
                                 .foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Button("Bağlan") {
+                            Button(L("Bağlan", "Connect")) {
                                 ble.connect(deviceID: dev.id)
                                 showDevicePopover = false
                             }
@@ -462,11 +507,11 @@ struct MainView: View {
             if ble.status.isConnected {
                 Divider()
                 HStack {
-                    Text("Bağlı: \(ble.connectedDeviceName)")
+                    Text("\(L("Bağlı", "Connected")): \(ble.connectedDeviceName)")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Button("Bağlantıyı Kes", role: .destructive) {
+                    Button(L("Bağlantıyı Kes", "Disconnect"), role: .destructive) {
                         ble.disconnect()
                         showDevicePopover = false
                     }

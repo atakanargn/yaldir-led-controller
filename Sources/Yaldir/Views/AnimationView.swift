@@ -2,9 +2,22 @@ import SwiftUI
 
 struct AnimationView: View {
     @EnvironmentObject var ble: BLEManager
+    @EnvironmentObject var lang: LanguageManager
     @State private var selectedCategory: String = "Tümü"
 
     private let categories = ["Tümü", "Atmosfer", "Dinamik", "Efekt", "Parti", "Özel Stüdyo"]
+
+    private func categoryLabel(_ cat: String) -> String {
+        switch cat {
+        case "Tümü": return L("Tümü", "All")
+        case "Atmosfer": return L("Atmosfer", "Ambient")
+        case "Dinamik": return L("Dinamik", "Dynamic")
+        case "Efekt": return L("Efekt", "Effects")
+        case "Parti": return L("Parti", "Party")
+        case "Özel Stüdyo": return L("Özel Stüdyo", "Custom Studio")
+        default: return cat
+        }
+    }
 
     private var filteredPresets: [AnimationPreset] {
         if selectedCategory == "Tümü" {
@@ -25,7 +38,7 @@ struct AnimationView: View {
                                 selectedCategory = cat
                             }
                         } label: {
-                            Text(cat)
+                            Text(categoryLabel(cat))
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(active ? .black : .white.opacity(0.75))
                                 .padding(.horizontal, 13)
@@ -78,7 +91,7 @@ struct AnimationView: View {
                 // Speed slider
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
-                        Label("Hız", systemImage: "gauge.with.needle.fill")
+                        Label(L("Hız", "Speed"), systemImage: "gauge.with.needle.fill")
                             .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.75))
                         Spacer()
@@ -101,7 +114,7 @@ struct AnimationView: View {
                 // Brightness slider
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
-                        Label("Parlaklık", systemImage: "sun.max.fill")
+                        Label(L("Parlaklık", "Brightness"), systemImage: "sun.max.fill")
                             .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.75))
                         Spacer()
@@ -125,21 +138,21 @@ struct AnimationView: View {
             HStack(spacing: 12) {
                 // Direction selector (hardware E5 02 supports 1..6 including 60 FPS native Bounce!)
                 HStack(spacing: 5) {
-                    Text("Yön:")
+                    Text(L("Yön:", "Dir:"))
                         .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(.white.opacity(0.6))
 
-                    directionPill(title: "İleri", icon: "arrow.right", dir: 0x01)
-                    directionPill(title: "Geri", icon: "arrow.left", dir: 0x02)
+                    directionPill(title: L("İleri", "Fwd"), icon: "arrow.right", dir: 0x01)
+                    directionPill(title: L("Geri", "Rev"), icon: "arrow.left", dir: 0x02)
                     directionPill(title: "Bounce", icon: "arrow.left.and.right", dir: 0x05)
-                    directionPill(title: "Merkez", icon: "arrow.up.left.and.arrow.down.right", dir: 0x03)
+                    directionPill(title: L("Merkez", "Center"), icon: "arrow.up.left.and.arrow.down.right", dir: 0x03)
                 }
 
                 Spacer()
 
                 // Raw E5 02 hardware engine selector
                 HStack(spacing: 8) {
-                    Text("Motor:")
+                    Text(L("Motor:", "Engine:"))
                         .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(.white.opacity(0.6))
 
@@ -151,7 +164,7 @@ struct AnimationView: View {
                         }
                     )) {
                         ForEach(HardwareEngineMode.all) { engine in
-                            Text(engine.name).tag(engine.id)
+                            Text(LLabel(engine.name)).tag(engine.id)
                         }
                     }
                     .labelsHidden()
@@ -182,27 +195,27 @@ struct AnimationView: View {
     private var customStudioView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Kendi Donanım Animasyonunu Tasarla (E5 02)")
+                Text(L("Kendi Donanım Animasyonunu Tasarla (E5 02)", "Design Custom Hardware Animation (E5 02)"))
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(.white)
 
                 // Pattern style picker
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Desen Tipi")
+                    Text(L("Desen Tipi", "Pattern Style"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.65))
 
                     HStack(spacing: 8) {
-                        styleOption("Akıcı Geçiş", idx: 0)
-                        styleOption("Meteor Kuyruğu", idx: 1)
-                        styleOption("Renk Takibi", idx: 2)
-                        styleOption("Gökkuşağı", idx: 3)
+                        styleOption(L("Akıcı Geçiş", "Smooth Flow"), idx: 0)
+                        styleOption(L("Meteor Kuyruğu", "Meteor Tail"), idx: 1)
+                        styleOption(L("Renk Takibi", "Color Chase"), idx: 2)
+                        styleOption(L("Gökkuşağı", "Rainbow"), idx: 3)
                     }
                 }
 
                 // Palette picker (3 customizable color slots)
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Palet Renkleri (Tıklayıp Değiştir)")
+                    Text(L("Palet Renkleri (Tıklayıp Değiştir)", "Palette Colors (Click to Pick)"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.65))
 
@@ -211,7 +224,7 @@ struct AnimationView: View {
                     ForEach(0..<3, id: \.self) { slot in
                         let current = slot < ble.animationPalette.count ? ble.animationPalette[slot] : .cyan
                         HStack(spacing: 10) {
-                            Text("Renk \(slot + 1)")
+                            Text("\(L("Renk", "Color")) \(slot + 1)")
                                 .font(.system(size: 11.5, weight: .medium))
                                 .foregroundStyle(.white.opacity(0.7))
                                 .frame(width: 52, alignment: .leading)
@@ -258,7 +271,7 @@ struct AnimationView: View {
                 Button {
                     ble.applyCustomAnimation()
                 } label: {
-                    Label("Özel Animasyonu LED'e Gönder", systemImage: "paperplane.fill")
+                    Label(L("Özel Animasyonu LED'e Gönder", "Send Custom Animation to LED"), systemImage: "paperplane.fill")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity)
@@ -313,16 +326,16 @@ struct AnimationPresetCard: View {
 
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(preset.name)
+                        Text(LLabel(preset.name))
                             .font(.system(size: 13.5, weight: .bold))
                             .foregroundStyle(.white)
-                        Text(preset.subtitle)
+                        Text(LLabel(preset.subtitle))
                             .font(.system(size: 11))
                             .foregroundStyle(.white.opacity(0.58))
                             .lineLimit(1)
                     }
                     Spacer()
-                    Text(preset.category)
+                    Text(LLabel(preset.category))
                         .font(.system(size: 9.5, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.6))
                         .padding(.horizontal, 7)

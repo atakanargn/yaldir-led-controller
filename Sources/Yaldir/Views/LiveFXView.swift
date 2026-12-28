@@ -3,6 +3,7 @@ import SwiftUI
 struct LiveFXView: View {
     @EnvironmentObject var ble: BLEManager
     @EnvironmentObject var fx: LiveEffectsEngine
+    @EnvironmentObject var lang: LanguageManager
 
     var body: some View {
         VStack(spacing: 0) {
@@ -11,11 +12,11 @@ struct LiveFXView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 8) {
-                            Text("Canlı 20-Bölge Fizik & Efekt Motoru")
+                            Text(L("Canlı 20-Bölge Fizik & Efekt Motoru", "Live 20-Zone Physics & FX Engine"))
                                 .font(.system(size: 14.5, weight: .bold))
                                 .foregroundStyle(.white)
                             if fx.isRunning {
-                                Text(fx.measuredFPS > 0 ? "CANLI · \(fx.measuredFPS) FPS" : "BLE V-SYNC")
+                                Text(fx.measuredFPS > 0 ? "\(L("CANLI", "LIVE")) · \(fx.measuredFPS) FPS" : "BLE V-SYNC")
                                     .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                                     .foregroundStyle(.black)
                                     .padding(.horizontal, 7)
@@ -23,7 +24,7 @@ struct LiveFXView: View {
                                     .background(Capsule().fill(Color.cyan))
                             }
                         }
-                        Text("Gerçek zamanlı E5 03 akışı: Bounce fiziği, çarpışan parçacıklar, canlı şömine ve fazlası.")
+                        Text(L("Gerçek zamanlı E5 03 BLE V-Sync akışı: Bounce fiziği, çarpışan parçacıklar, canlı şömine ve fazlası.", "Real-time E5 03 BLE V-Sync streaming: Bounce physics, particle collider, procedural fire, and more."))
                             .font(.system(size: 11.5))
                             .foregroundStyle(.white.opacity(0.55))
                     }
@@ -36,7 +37,7 @@ struct LiveFXView: View {
                             fx.start()
                         }
                     } label: {
-                        Label(fx.isRunning ? "Durdur" : "Başlat", systemImage: fx.isRunning ? "stop.fill" : "play.fill")
+                        Label(fx.isRunning ? L("Durdur", "Stop") : L("Başlat", "Start"), systemImage: fx.isRunning ? "stop.fill" : "play.fill")
                             .font(.system(size: 12.5, weight: .bold))
                             .foregroundStyle(fx.isRunning ? .white : .black)
                             .padding(.horizontal, 16)
@@ -84,7 +85,7 @@ struct LiveFXView: View {
                                     )
                                     .frame(height: 6)
 
-                                Text(effect.rawValue)
+                                Text(effect.title)
                                     .font(.system(size: 13, weight: .bold))
                                     .foregroundStyle(.white)
                                     .lineLimit(1)
@@ -120,7 +121,7 @@ struct LiveFXView: View {
                 HStack(spacing: 18) {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Label("Hız", systemImage: "gauge.with.needle.fill")
+                            Label(L("Hız", "Speed"), systemImage: "gauge.with.needle.fill")
                                 .font(.system(size: 11.5, weight: .semibold))
                                 .foregroundStyle(.white.opacity(0.75))
                             Spacer()
@@ -136,7 +137,7 @@ struct LiveFXView: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Label("Parlaklık", systemImage: "sun.max.fill")
+                            Label(L("Parlaklık", "Brightness"), systemImage: "sun.max.fill")
                                 .font(.system(size: 11.5, weight: .semibold))
                                 .foregroundStyle(.white.opacity(0.75))
                             Spacer()
@@ -152,7 +153,7 @@ struct LiveFXView: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Label("İz Uzunluğu", systemImage: "aqi.medium")
+                            Label(L("İz Uzunluğu", "Trail Decay"), systemImage: "aqi.medium")
                                 .font(.system(size: 11.5, weight: .semibold))
                                 .foregroundStyle(.white.opacity(0.75))
                             Spacer()
@@ -170,7 +171,7 @@ struct LiveFXView: View {
                 HStack(spacing: 14) {
                     // Palette selector
                     HStack(spacing: 6) {
-                        Text("Tema:")
+                        Text(L("Tema:", "Theme:"))
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(.white.opacity(0.6))
                         ForEach(LivePaletteTheme.allCases) { theme in
@@ -179,7 +180,7 @@ struct LiveFXView: View {
                                 fx.theme = theme
                                 if fx.isRunning { fx.resetSimulation() }
                             } label: {
-                                Text(theme.rawValue)
+                                Text(theme.title)
                                     .font(.system(size: 11, weight: .semibold))
                                     .foregroundStyle(active ? .black : .white.opacity(0.75))
                                     .padding(.horizontal, 9)
@@ -194,7 +195,7 @@ struct LiveFXView: View {
 
                     // Ball count selector
                     HStack(spacing: 6) {
-                        Text("Top / Yoğunluk:")
+                        Text(L("Top / Yoğunluk:", "Balls / Density:"))
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(.white.opacity(0.6))
                         ForEach(1...3, id: \.self) { n in

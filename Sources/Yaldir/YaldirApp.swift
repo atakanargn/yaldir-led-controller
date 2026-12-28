@@ -7,7 +7,11 @@ struct YaldirApp: App {
     @StateObject private var liveFX = LiveEffectsEngine()
     @StateObject private var games = LEDGameEngine()
     @StateObject private var focus = FocusTimerEngine()
+    @StateObject private var smart = SmartModesEngine()
+    @StateObject private var macAudio = MacAudioReactiveEngine()
+    @StateObject private var apiServer = LocalAPIServer()
     @StateObject private var sceneStore = SavedSceneStore()
+    @StateObject private var lang = LanguageManager.shared
     @State private var enginesAttached = false
 
     init() {
@@ -21,9 +25,13 @@ struct YaldirApp: App {
                 .environmentObject(liveFX)
                 .environmentObject(games)
                 .environmentObject(focus)
+                .environmentObject(smart)
+                .environmentObject(macAudio)
+                .environmentObject(apiServer)
                 .environmentObject(sceneStore)
+                .environmentObject(lang)
                 .preferredColorScheme(.dark)
-                .frame(minWidth: 840, idealWidth: 920, minHeight: 620, idealHeight: 690)
+                .frame(minWidth: 880, idealWidth: 960, minHeight: 640, idealHeight: 710)
                 .onAppear {
                     attachEnginesIfNeeded()
                 }
@@ -31,13 +39,13 @@ struct YaldirApp: App {
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
         .commands {
-            CommandMenu("LED Kontrol") {
-                Button("Gücü Aç / Kapat") {
+            CommandMenu("LED") {
+                Button(lang.text("Gücü Aç / Kapat", "Toggle Power")) {
                     ble.togglePower()
                 }
                 .keyboardShortcut("p", modifiers: [.command])
 
-                Button("Bounce Modunu Başlat / Durdur") {
+                Button(lang.text("Bounce Modunu Başlat / Durdur", "Toggle Bounce Mode")) {
                     attachEnginesIfNeeded()
                     if liveFX.isRunning && liveFX.selectedEffect == .elasticBounce {
                         liveFX.stop()
@@ -46,6 +54,11 @@ struct YaldirApp: App {
                     }
                 }
                 .keyboardShortcut("b", modifiers: [.command])
+
+                Button(lang.text("Dil Değiştir (TR / EN)", "Switch Language (TR / EN)")) {
+                    lang.toggle()
+                }
+                .keyboardShortcut("l", modifiers: [.command, .shift])
             }
         }
 
@@ -54,6 +67,7 @@ struct YaldirApp: App {
                 .environmentObject(ble)
                 .environmentObject(liveFX)
                 .environmentObject(sceneStore)
+                .environmentObject(lang)
                 .preferredColorScheme(.dark)
                 .onAppear {
                     attachEnginesIfNeeded()
@@ -70,5 +84,8 @@ struct YaldirApp: App {
         liveFX.attach(to: ble)
         games.attach(to: ble)
         focus.attach(to: ble)
+        smart.attach(to: ble)
+        macAudio.attach(to: ble)
+        apiServer.attach(ble: ble, liveFX: liveFX)
     }
 }
