@@ -18,7 +18,23 @@ Bluetooth RGB LED şeridinizi üretici mobil uygulamalarına, bulut hesaplarına
 
 [v1.0.0 macOS Universal (.dmg) İndir](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0) · [Zengge Protokol Rehberi](docs/REVERSE_ENGINEERING_GUIDE.md) · [Genel BLE Çözümleme & AI Skill](docs/BLE_SNIFFING_PLAYBOOK.md)
 
+<br />
+
+<img src="screenshots/01-color-studio.png" width="840" alt="Yaldır Renk Stüdyosu — macOS" />
+
 </div>
+
+---
+
+## Ekran Görüntüleri
+
+| 20 Donanım Animasyonu (`E5 02`) | Bounce & Canlı Fizik (`BLE V-Sync`) |
+| :---: | :---: |
+| ![Donanım Animasyonları](screenshots/02-hardware-animations.png) | ![Canlı Bounce ve Fizik Motoru](screenshots/03-live-bounce-fx.png) |
+| **1D LED Oyun Merkezi (`LED Pong · 15 FPS`)** | **20 Bölge Şerit Boyama (`E5 03`)** |
+| ![1D LED Oyun Merkezi](screenshots/04-led-games.png) | ![20 Bölge Şerit Boyama](screenshots/05-segment-painter.png) |
+| **Akıllı Mac Telemetrisi & Yerel REST API** | **Pomodoro Odak Şeridi & Kayıtlı Sahneler** |
+| ![Akıllı Modlar ve Yerel API](screenshots/06-smart-modes-api.png) | ![Odak Zamanlayıcıları ve Sahneler](screenshots/07-focus-scenes.png) |
 
 ---
 
@@ -233,6 +249,7 @@ yaldir-led-controller/
 ├── .github/workflows/build.yml       # macOS CI derleme ve paketleme iş akışı
 ├── assets/
 │   └── yaldir-logo.png               # Örgülü 8 köşeli Selçuklu yıldızı logosu (Turkuaz & Yaldız)
+├── screenshots/                      # Gerçek macOS uygulama ekran görüntüleri (7 ekran)
 ├── scripts/
 │   ├── generate_icon.swift           # macOS .icns, logo PNG ve tam-kare iOS ikonu üretici
 │   ├── generate_ios_project.py       # Deterministik Yaldir-iOS.xcodeproj üretici

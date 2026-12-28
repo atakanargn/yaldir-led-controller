@@ -18,7 +18,23 @@ Control your Bluetooth RGB LED strip directly from macOS and iPhone without vend
 
 [Download v1.0.0 macOS Universal (.dmg)](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0) · [Zengge Protocol Guide](docs/REVERSE_ENGINEERING_GUIDE.en.md) · [Universal BLE Playbook & AI Skill](docs/BLE_SNIFFING_PLAYBOOK.en.md)
 
+<br />
+
+<img src="screenshots/01-color-studio.png" width="840" alt="Yaldır Color Studio on macOS" />
+
 </div>
+
+---
+
+## Screenshots
+
+| 20 Hardware Animations (`E5 02`) | Live Bounce & Physics (`BLE V-Sync`) |
+| :---: | :---: |
+| ![Hardware Animations](screenshots/02-hardware-animations.png) | ![Live Bounce and Physics](screenshots/03-live-bounce-fx.png) |
+| **1D LED Arcade (`LED Pong · 15 FPS`)** | **20-Zone Segment Painter (`E5 03`)** |
+| ![1D LED Arcade Games](screenshots/04-led-games.png) | ![20-Zone Segment Painter](screenshots/05-segment-painter.png) |
+| **Smart Mac Telemetry & Local REST API** | **Pomodoro Light Strip & Saved Scenes** |
+| ![Smart Modes and Local REST API](screenshots/06-smart-modes-api.png) | ![Focus Timers and Saved Scenes](screenshots/07-focus-scenes.png) |
 
 ---
 
