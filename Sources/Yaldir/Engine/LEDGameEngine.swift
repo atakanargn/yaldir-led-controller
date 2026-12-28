@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import QuartzCore
 
 enum LEDGameKind: String, CaseIterable, Identifiable {
     case pongSolo = "LED Pong (Tek)"
@@ -11,7 +12,7 @@ enum LEDGameKind: String, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
-        case .pongSolo: return "Top yeşil alana gelince SPACE veya A ile vur"
+        case .pongSolo: return "Top yeşil alana (1-4) gelince SPACE veya A ile vur"
         case .pongDuel: return "Oyuncu 1 (A) vs Oyuncu 2 (L) · 5 puana ulaşan kazanır"
         case .reflexHunter: return "Işık imleci altın hedefin üstündeyken SPACE bas"
         case .tugOfWar: return "A ve L tuşlarına hızla basarak ışığı kendi tarafına çek"
@@ -49,36 +50,41 @@ final class LEDGameEngine: ObservableObject {
     @Published var tugBotEnabled: Bool = true
     @Published var brightness: Double = 95
     @Published var stripBuffer: [HSVColor] = Array(repeating: .off, count: 20)
+    @Published var measuredFPS: Int = 0
 
     private weak var ble: BLEManager?
-    private var timer: Timer?
+    private var fallbackTimer: Timer?
     private var cancellables = Set<AnyCancellable>()
     private let ownerID = "led_game"
     private let segmentCount = 20
 
-    // Pong state
-    private var ballPos: Double = 10.0
-    private var ballVel: Double = -0.58
-    private var rallySpeed: Double = 0.58
-    private var trail: [Double] = []
-    private var flashTicks: Int = 0
-    private var flashColor: HSVColor = .pureWhite
-    private var leftSwingCooldown: Int = 0
-    private var rightSwingCooldown: Int = 0
-    private var leftPadFlash: Int = 0
-    private var rightPadFlash: Int = 0
+    private var lastFrameTime: CFTimeInterval = 0
+    private var fpsWindowStart: CFTimeInterval = 0
+    private var fpsFrameCount: Int = 0
 
-    // Reflex Hunter state
+    // Pong state (all speeds in LEDs per second!)
+    private var ballPos: Double = 14.0
+    private var ballDir: Double = -1.0
+    private var rallySpeed: Double = 8.5 // LEDs/sec
+    private var trail: [Double] = []
+    private var flashUntil: CFTimeInterval = 0
+    private var flashColor: HSVColor = .pureWhite
+    private var leftBufferedUntil: CFTimeInterval = 0
+    private var rightBufferedUntil: CFTimeInterval = 0
+    private var leftPadFlashUntil: CFTimeInterval = 0
+    private var rightPadFlashUntil: CFTimeInterval = 0
+
+    // Reflex Hunter state (LEDs per second)
     private var cursorPos: Double = 0.0
     private var cursorDir: Double = 1.0
-    private var cursorSpeed: Double = 0.65
+    private var cursorSpeed: Double = 9.0
     private var targetCenter: Int = 10
     private var targetRadius: Int = 1
 
     // Tug of war state
-    private var tugPos: Double = 10.0 // 0 = Left wins, 20 = Right wins
-    private var botTickCounter: Int = 0
-    private var celebrationTick: Int = 0
+    private var tugPos: Double = 10.0
+    private var botAccumulator: Double = 0
+    private var gameOverElapsed: Double = 0
 
     func attach(to ble: BLEManager) {
         self.ble = ble
@@ -89,6 +95,7 @@ final class LEDGameEngine: ObservableObject {
             }
             .store(in: &cancellables)
         loadHighScore()
+        renderPreviewIdle()
     }
 
     func selectGame(_ kind: LEDGameKind) {
@@ -106,68 +113,88 @@ final class LEDGameEngine: ObservableObject {
 
     func startGame() {
         ble?.claimExclusiveControl(owner: ownerID, mode: .game)
+        let now = CACurrentMediaTime()
+        lastFrameTime = now
+        fpsWindowStart = now
+        fpsFrameCount = 0
+
         phase = .playing
         scoreLeft = 0
         scoreRight = 0
         lives = 3
         combo = 0
-        flashTicks = 0
-        celebrationTick = 0
-        leftSwingCooldown = 0
-        rightSwingCooldown = 0
-        leftPadFlash = 0
-        rightPadFlash = 0
+        flashUntil = 0
+        gameOverElapsed = 0
+        leftBufferedUntil = 0
+        rightBufferedUntil = 0
+        leftPadFlashUntil = 0
+        rightPadFlashUntil = 0
 
         switch selectedGame {
         case .pongSolo:
             ballPos = 15.0
-            rallySpeed = 0.56
-            ballVel = -rallySpeed
+            rallySpeed = 8.2
+            ballDir = -1.0
             trail = []
-            statusBanner = "Top yeşil bölgeye (1-4) gelince SPACE veya A bas!"
+            statusBanner = "Top yeşil alana (1-4) gelince SPACE veya A bas!"
         case .pongDuel:
-            ballPos = 10.0
-            rallySpeed = 0.56
-            ballVel = Bool.random() ? rallySpeed : -rallySpeed
+            ballPos = 9.5
+            rallySpeed = 8.4
+            ballDir = Bool.random() ? 1.0 : -1.0
             trail = []
             statusBanner = "Sol: A tuşu · Sağ: L tuşu · İlk 5 yapan kazanır!"
         case .reflexHunter:
             cursorPos = 0
             cursorDir = 1
-            cursorSpeed = 0.62
+            cursorSpeed = 8.8
             targetRadius = 1
             spawnNewTarget()
             statusBanner = "İmleç altın hedefe gelince SPACE bas!"
         case .tugOfWar:
             tugPos = 10.0
-            botTickCounter = 0
+            botAccumulator = 0
             statusBanner = tugBotEnabled ? "A veya SPACE'e hızlıca bas, bota karşı çek!" : "Sol (A) vs Sağ (L) · Hızla bas!"
         }
 
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.068, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                self?.stepFrame()
+        fallbackTimer?.invalidate()
+        fallbackTimer = nil
+
+        if let ble, ble.status.isConnected {
+            // BLE V-Sync: next frame fires immediately after controller ACKs previous frame
+            ble.onLiveFrameAcknowledged = { [weak self] in
+                guard let self, self.phase != .ready else { return }
+                self.stepAndTransmit()
             }
+            stepAndTransmit()
+        } else {
+            fallbackTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 16.0, repeats: true) { [weak self] _ in
+                Task { @MainActor in
+                    self?.stepAndTransmit()
+                }
+            }
+            stepAndTransmit()
         }
-        stepFrame()
     }
 
     func stopGame() {
         stopSilently()
         phase = .ready
         statusBanner = selectedGame.subtitle
+        renderPreviewIdle()
         if let ble {
             ble.applySolidColor(ble.selectedColor, throttled: false)
         }
     }
 
     private func stopSilently() {
-        timer?.invalidate()
-        timer = nil
+        fallbackTimer?.invalidate()
+        fallbackTimer = nil
+        ble?.onLiveFrameAcknowledged = nil
+        ble?.resetLiveStreamState()
+        measuredFPS = 0
     }
 
-    // MARK: - Player Actions
+    // MARK: - Low-Latency Input Handling
 
     func pressLeftOrPrimary() {
         if phase != .playing {
@@ -175,50 +202,36 @@ final class LEDGameEngine: ObservableObject {
             return
         }
 
+        let now = CACurrentMediaTime()
+
         switch selectedGame {
         case .pongSolo, .pongDuel:
-            guard leftSwingCooldown == 0 else { return }
-            leftSwingCooldown = 4
-            leftPadFlash = 4
-            if ballVel < 0 && ballPos <= 3.6 {
-                let isPerfect = ballPos <= 1.25
-                combo += 1
-                if selectedGame == .pongSolo {
-                    scoreLeft += isPerfect ? 2 : 1
-                    saveHighScoreIfBeaten(scoreLeft)
-                }
-                rallySpeed = min(1.38, rallySpeed + (isPerfect ? 0.09 : 0.055))
-                ballVel = rallySpeed
-                ballPos = max(ballPos, 0.5)
-                if isPerfect {
-                    triggerFlash(.amber, ticks: 3)
-                    statusBanner = "SMASH! Müthiş zamanlama (Kombo x\(combo))"
-                } else {
-                    statusBanner = "Vuruş! Hız artıyor (Kombo x\(combo))"
-                }
-            } else if selectedGame == .pongSolo {
-                // Early swing penalty
-                combo = 0
-                statusBanner = "Erken bastın! Topun yeşil bölgeye girmesini bekle."
-            }
+            // Buffer input for 160ms so slightly early presses still trigger cleanly on arrival
+            leftBufferedUntil = now + 0.16
+            leftPadFlashUntil = now + 0.14
+            tryResolveLeftPongHit(now: now)
 
         case .reflexHunter:
-            let dist = abs(cursorPos - Double(targetCenter))
-            if dist <= Double(targetRadius) + 0.55 {
-                let bullseye = dist <= 0.65
+            // Extrapolate real-time cursor position to compensate for frame interval
+            let elapsed = max(0, min(0.10, now - lastFrameTime))
+            let liveCursor = max(0, min(Double(segmentCount - 1), cursorPos + cursorDir * cursorSpeed * elapsed))
+            let dist = abs(liveCursor - Double(targetCenter))
+
+            if dist <= Double(targetRadius) + 0.85 {
+                let bullseye = dist <= 0.75
                 combo += 1
                 let pts = bullseye ? 3 : 1
                 scoreLeft += pts
                 saveHighScoreIfBeaten(scoreLeft)
-                triggerFlash(bullseye ? .amber : .green, ticks: 4)
+                triggerFlash(bullseye ? .amber : .green, duration: 0.14, now: now)
                 statusBanner = bullseye ? "TAM İSABET! +\(pts) puan (Seri x\(combo))" : "İsabet! +\(pts) puan"
-                cursorSpeed = min(1.45, 0.62 + Double(scoreLeft) * 0.032)
-                targetRadius = scoreLeft >= 12 ? 0 : 1
+                cursorSpeed = min(19.5, 8.8 + Double(scoreLeft) * 0.48)
+                targetRadius = scoreLeft >= 15 ? 0 : 1
                 spawnNewTarget()
             } else {
                 combo = 0
                 lives -= 1
-                triggerFlash(.red, ticks: 5)
+                triggerFlash(.red, duration: 0.18, now: now)
                 if lives <= 0 {
                     finishGame("Oyun Bitti! Skor: \(scoreLeft)")
                 } else {
@@ -227,7 +240,7 @@ final class LEDGameEngine: ObservableObject {
             }
 
         case .tugOfWar:
-            tugPos -= 0.72
+            tugPos -= 0.78
             if tugPos <= 0.5 {
                 tugPos = 0
                 scoreLeft += 1
@@ -238,28 +251,16 @@ final class LEDGameEngine: ObservableObject {
 
     func pressRight() {
         guard phase == .playing else { return }
+        let now = CACurrentMediaTime()
 
         switch selectedGame {
         case .pongDuel:
-            guard rightSwingCooldown == 0 else { return }
-            rightSwingCooldown = 4
-            rightPadFlash = 4
-            if ballVel > 0 && ballPos >= 15.4 {
-                let isPerfect = ballPos >= 17.75
-                combo += 1
-                rallySpeed = min(1.38, rallySpeed + (isPerfect ? 0.09 : 0.055))
-                ballVel = -rallySpeed
-                ballPos = min(ballPos, 18.5)
-                if isPerfect {
-                    triggerFlash(.magenta, ticks: 3)
-                    statusBanner = "Sağ SMASH! (Kombo x\(combo))"
-                } else {
-                    statusBanner = "Sağ karşıladı! (Kombo x\(combo))"
-                }
-            }
+            rightBufferedUntil = now + 0.16
+            rightPadFlashUntil = now + 0.14
+            tryResolveRightPongHit(now: now)
 
         case .tugOfWar:
-            tugPos += 0.72
+            tugPos += 0.78
             if tugPos >= 19.5 {
                 tugPos = 20
                 scoreRight += 1
@@ -271,54 +272,117 @@ final class LEDGameEngine: ObservableObject {
         }
     }
 
-    // MARK: - Simulation Step
+    private func tryResolveLeftPongHit(now: CFTimeInterval) {
+        guard ballDir < 0, leftBufferedUntil >= now else { return }
+        let elapsed = max(0, min(0.09, now - lastFrameTime))
+        let livePos = ballPos + ballDir * rallySpeed * elapsed
+        if livePos <= 4.1 {
+            let isPerfect = livePos <= 1.4
+            leftBufferedUntil = 0
+            combo += 1
+            if selectedGame == .pongSolo {
+                scoreLeft += isPerfect ? 2 : 1
+                saveHighScoreIfBeaten(scoreLeft)
+            }
+            rallySpeed = min(19.0, rallySpeed + (isPerfect ? 1.15 : 0.72))
+            ballDir = 1.0
+            ballPos = max(0.8, livePos)
+            if isPerfect {
+                triggerFlash(.amber, duration: 0.11, now: now)
+                statusBanner = "SMASH! Müthiş zamanlama (Kombo x\(combo))"
+            } else {
+                statusBanner = "Vuruş! Hız artıyor (Kombo x\(combo))"
+            }
+        }
+    }
 
-    private func stepFrame() {
-        if leftSwingCooldown > 0 { leftSwingCooldown -= 1 }
-        if rightSwingCooldown > 0 { rightSwingCooldown -= 1 }
-        if leftPadFlash > 0 { leftPadFlash -= 1 }
-        if rightPadFlash > 0 { rightPadFlash -= 1 }
+    private func tryResolveRightPongHit(now: CFTimeInterval) {
+        guard ballDir > 0, rightBufferedUntil >= now else { return }
+        let elapsed = max(0, min(0.09, now - lastFrameTime))
+        let livePos = ballPos + ballDir * rallySpeed * elapsed
+        if livePos >= 14.9 {
+            let isPerfect = livePos >= 17.6
+            rightBufferedUntil = 0
+            combo += 1
+            rallySpeed = min(19.0, rallySpeed + (isPerfect ? 1.15 : 0.72))
+            ballDir = -1.0
+            ballPos = min(18.2, livePos)
+            if isPerfect {
+                triggerFlash(.magenta, duration: 0.11, now: now)
+                statusBanner = "Sağ SMASH! (Kombo x\(combo))"
+            } else {
+                statusBanner = "Sağ karşıladı! (Kombo x\(combo))"
+            }
+        }
+    }
+
+    // MARK: - Closed-Loop Simulation Step
+
+    private func stepAndTransmit() {
+        guard phase != .ready else { return }
+        let now = CACurrentMediaTime()
+        let rawDT = now - lastFrameTime
+        lastFrameTime = now
+        let dt = max(0.02, min(0.15, rawDT))
+
+        fpsFrameCount += 1
+        if now - fpsWindowStart >= 0.6 {
+            let fps = Int((Double(fpsFrameCount) / (now - fpsWindowStart)).rounded())
+            if measuredFPS != fps { measuredFPS = fps }
+            fpsWindowStart = now
+            fpsFrameCount = 0
+        }
 
         if case .gameOver = phase {
-            stepGameOverAnimation()
-            ble?.streamLiveSegments(stripBuffer, brightness: brightness)
+            stepGameOverAnimation(dt: dt)
+            sendFrame()
             return
         }
 
-        if flashTicks > 0 {
-            flashTicks -= 1
+        if flashUntil > now {
             stripBuffer = Array(repeating: flashColor, count: segmentCount)
-            ble?.streamLiveSegments(stripBuffer, brightness: brightness)
+            sendFrame()
             return
         }
 
         switch selectedGame {
         case .pongSolo:
-            stepPong(isDuel: false)
+            stepPong(isDuel: false, dt: dt, now: now)
         case .pongDuel:
-            stepPong(isDuel: true)
+            stepPong(isDuel: true, dt: dt, now: now)
         case .reflexHunter:
-            stepReflexHunter()
+            stepReflexHunter(dt: dt)
         case .tugOfWar:
-            stepTugOfWar()
+            stepTugOfWar(dt: dt)
         }
 
-        ble?.streamLiveSegments(stripBuffer, brightness: brightness)
+        sendFrame()
     }
 
-    private func stepPong(isDuel: Bool) {
-        trail.insert(ballPos, at: 0)
-        if trail.count > 5 { trail.removeLast() }
+    private func sendFrame() {
+        if let ble, ble.status.isConnected {
+            ble.streamLiveSegments(stripBuffer, brightness: brightness, paced: true)
+        }
+    }
 
-        ballPos += ballVel
+    private func stepPong(isDuel: Bool, dt: Double, now: CFTimeInterval) {
+        trail.insert(ballPos, at: 0)
+        if trail.count > 4 { trail.removeLast() }
+
+        ballPos += ballDir * rallySpeed * dt
+
+        // Check buffered inputs immediately after stepping ball
+        tryResolveLeftPongHit(now: now)
+        if isDuel {
+            tryResolveRightPongHit(now: now)
+        }
 
         // Right boundary
         if ballPos >= Double(segmentCount - 1) {
             if isDuel {
-                // Right player missed -> Left scores
                 scoreLeft += 1
                 combo = 0
-                triggerFlash(.cyan, ticks: 6)
+                triggerFlash(.cyan, duration: 0.22, now: now)
                 if scoreLeft >= 5 {
                     finishGame("Oyuncu 1 (Sol) Kazandı! \(scoreLeft)-\(scoreRight)")
                     return
@@ -327,19 +391,18 @@ final class LEDGameEngine: ObservableObject {
                     resetPongServe(towardRight: false)
                 }
             } else {
-                // Solo wall auto-bounce
                 ballPos = Double(segmentCount - 1)
-                ballVel = -abs(ballVel)
-                rightPadFlash = 4
+                ballDir = -1.0
+                rightPadFlashUntil = now + 0.14
             }
         }
 
-        // Left boundary
-        if ballPos < -0.35 {
+        // Left boundary (tiny grace past 0 to compensate BLE latency)
+        if ballPos < -0.55 {
             if isDuel {
                 scoreRight += 1
                 combo = 0
-                triggerFlash(.magenta, ticks: 6)
+                triggerFlash(.magenta, duration: 0.22, now: now)
                 if scoreRight >= 5 {
                     finishGame("Oyuncu 2 (Sağ) Kazandı! \(scoreLeft)-\(scoreRight)")
                     return
@@ -348,56 +411,52 @@ final class LEDGameEngine: ObservableObject {
                     resetPongServe(towardRight: true)
                 }
             } else {
-                triggerFlash(.red, ticks: 6)
+                triggerFlash(.red, duration: 0.25, now: now)
                 finishGame("Kaçırdın! Skor: \(scoreLeft) · Rekor: \(highScore)")
                 return
             }
         }
 
-        // Render 20 segments
         var frame = Array(repeating: HSVColor.off, count: segmentCount)
 
-        // Left strike pad (LEDs 0..2)
-        let leftPadVal: Double = leftPadFlash > 0 ? 100 : 28
+        // Left strike pad (LEDs 0..3 for crisp readability on physical strip)
+        let leftPadVal: Double = (leftPadFlashUntil > now) ? 100 : 28
         let leftPadColor = isDuel ? HSVColor.cyan : HSVColor.green
-        for i in 0...2 { frame[i] = leftPadColor.withValue(leftPadVal) }
+        for i in 0...3 { frame[i] = leftPadColor.withValue(leftPadVal) }
 
-        // Right pad or bounce wall (LEDs 17..19)
         if isDuel {
-            let rightPadVal: Double = rightPadFlash > 0 ? 100 : 28
-            for i in 17...19 { frame[i] = HSVColor.magenta.withValue(rightPadVal) }
+            let rightPadVal: Double = (rightPadFlashUntil > now) ? 100 : 28
+            for i in 16...19 { frame[i] = HSVColor.magenta.withValue(rightPadVal) }
         } else {
-            frame[19] = HSVColor.indigo.withValue(rightPadFlash > 0 ? 100 : 40)
+            frame[19] = HSVColor.indigo.withValue((rightPadFlashUntil > now) ? 100 : 45)
         }
 
         // Ball color heats up with rally speed
-        let speedNorm = max(0, min(1, (rallySpeed - 0.55) / 0.8))
-        let ballHue = (190.0 - speedNorm * 190.0) // cyan -> yellow -> red
-        let ballColor = HSVColor(hue: max(0, ballHue), saturation: 100, value: 100)
+        let speedNorm = max(0, min(1, (rallySpeed - 8.0) / 10.5))
+        let ballHue = max(0, 190.0 - speedNorm * 190.0)
+        let ballColor = HSVColor(hue: ballHue, saturation: 100, value: 100)
 
-        // Render trail
         for (idx, tPos) in trail.enumerated() {
             let seg = max(0, min(segmentCount - 1, Int(tPos.rounded())))
-            let fade = max(12.0, 68.0 - Double(idx) * 14.0)
+            let fade = max(14.0, 68.0 - Double(idx) * 16.0)
             frame[seg] = ballColor.withValue(fade)
         }
 
-        // Render bright ball core
         let head = max(0, min(segmentCount - 1, Int(ballPos.rounded())))
-        frame[head] = HSVColor(hue: max(0, ballHue), saturation: 35, value: 100)
+        frame[head] = HSVColor(hue: ballHue, saturation: 30, value: 100)
 
         stripBuffer = frame
     }
 
     private func resetPongServe(towardRight: Bool) {
         ballPos = 9.5
-        rallySpeed = 0.56
-        ballVel = towardRight ? rallySpeed : -rallySpeed
+        rallySpeed = 8.4
+        ballDir = towardRight ? 1.0 : -1.0
         trail = []
     }
 
-    private func stepReflexHunter() {
-        cursorPos += cursorDir * cursorSpeed
+    private func stepReflexHunter(dt: Double) {
+        cursorPos += cursorDir * cursorSpeed * dt
         if cursorPos >= Double(segmentCount - 1) {
             cursorPos = Double(segmentCount - 1)
             cursorDir = -1
@@ -408,26 +467,24 @@ final class LEDGameEngine: ObservableObject {
 
         var frame = Array(repeating: HSVColor.off, count: segmentCount)
 
-        // Target zone
         for i in max(0, targetCenter - targetRadius)...min(segmentCount - 1, targetCenter + targetRadius) {
-            frame[i] = (i == targetCenter) ? HSVColor.amber.withValue(90) : HSVColor.green.withValue(50)
+            frame[i] = (i == targetCenter) ? HSVColor.amber.withValue(92) : HSVColor.green.withValue(52)
         }
 
-        // Cursor glow
         let curIdx = max(0, min(segmentCount - 1, Int(cursorPos.rounded())))
-        if curIdx > 0 { frame[curIdx - 1] = HSVColor.lerp(frame[curIdx - 1], .cyan, t: 0.4) }
-        if curIdx < segmentCount - 1 { frame[curIdx + 1] = HSVColor.lerp(frame[curIdx + 1], .cyan, t: 0.4) }
+        if curIdx > 0 { frame[curIdx - 1] = HSVColor.lerp(frame[curIdx - 1], .cyan, t: 0.42) }
+        if curIdx < segmentCount - 1 { frame[curIdx + 1] = HSVColor.lerp(frame[curIdx + 1], .cyan, t: 0.42) }
         frame[curIdx] = .pureWhite
 
         stripBuffer = frame
     }
 
-    private func stepTugOfWar() {
+    private func stepTugOfWar(dt: Double) {
         if tugBotEnabled {
-            botTickCounter += 1
-            if botTickCounter >= 3 {
-                botTickCounter = 0
-                tugPos += Double.random(in: 0.45...0.78)
+            botAccumulator += dt
+            if botAccumulator >= 0.22 {
+                botAccumulator -= 0.22
+                tugPos += Double.random(in: 0.42...0.76)
                 if tugPos >= 19.5 {
                     tugPos = 20
                     scoreRight += 1
@@ -441,29 +498,29 @@ final class LEDGameEngine: ObservableObject {
         var frame = Array(repeating: HSVColor.off, count: segmentCount)
         for i in 0..<segmentCount {
             if i < split {
-                frame[i] = HSVColor.cyan.withValue(78)
+                frame[i] = HSVColor.cyan.withValue(80)
             } else if i == split {
                 frame[i] = .pureWhite
             } else {
-                frame[i] = HSVColor.magenta.withValue(78)
+                frame[i] = HSVColor.magenta.withValue(80)
             }
         }
         stripBuffer = frame
     }
 
-    private func stepGameOverAnimation() {
-        celebrationTick += 1
+    private func stepGameOverAnimation(dt: Double) {
+        gameOverElapsed += dt
         let isVictory = (selectedGame == .pongDuel || selectedGame == .tugOfWar)
         if isVictory {
+            let phaseShift = Int(gameOverElapsed * 220)
             stripBuffer = (0..<segmentCount).map { i in
-                let hue = Double((i * 18 + celebrationTick * 14) % 360)
-                return HSVColor(hue: hue, saturation: 100, value: 95)
+                HSVColor(hue: Double((i * 18 + phaseShift) % 360), saturation: 100, value: 95)
             }
         } else {
-            let pulse = (sin(Double(celebrationTick) * 0.4) + 1.0) * 0.5
+            let pulse = (sin(gameOverElapsed * 8.0) + 1.0) * 0.5
             stripBuffer = Array(repeating: HSVColor.red.withValue(15 + pulse * 65), count: segmentCount)
         }
-        if celebrationTick > 36 {
+        if gameOverElapsed > 2.2 {
             stopSilently()
         }
     }
@@ -477,13 +534,13 @@ final class LEDGameEngine: ObservableObject {
         targetCenter = next
     }
 
-    private func triggerFlash(_ color: HSVColor, ticks: Int) {
+    private func triggerFlash(_ color: HSVColor, duration: Double, now: CFTimeInterval) {
         flashColor = color
-        flashTicks = ticks
+        flashUntil = now + duration
     }
 
     private func finishGame(_ message: String) {
-        celebrationTick = 0
+        gameOverElapsed = 0
         statusBanner = message
         phase = .gameOver(message)
     }
@@ -492,13 +549,13 @@ final class LEDGameEngine: ObservableObject {
         var frame = Array(repeating: HSVColor.off, count: segmentCount)
         switch selectedGame {
         case .pongSolo:
-            for i in 0...2 { frame[i] = .green }
+            for i in 0...3 { frame[i] = .green }
             frame[10] = .cyan
             frame[19] = .indigo
         case .pongDuel:
-            for i in 0...2 { frame[i] = .cyan }
+            for i in 0...3 { frame[i] = .cyan }
             frame[10] = .pureWhite
-            for i in 17...19 { frame[i] = .magenta }
+            for i in 16...19 { frame[i] = .magenta }
         case .reflexHunter:
             frame[9] = .green
             frame[10] = .amber

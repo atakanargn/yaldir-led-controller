@@ -64,6 +64,14 @@ struct GamesView: View {
                             scorePill(title: "KOMBO", value: "x\(games.combo)", color: .green)
                         }
                         Spacer()
+                        if games.phase == .playing && games.measuredFPS > 0 {
+                            Text("BLE V-SYNC · \(games.measuredFPS) FPS")
+                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                .foregroundStyle(.black)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3.5)
+                                .background(Capsule().fill(Color.cyan))
+                        }
                     }
                 }
 
