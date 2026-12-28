@@ -16,7 +16,10 @@ let package = Package(
             linkerSettings: [
                 .linkedFramework("CoreBluetooth"),
                 .linkedFramework("AppKit"),
-                .linkedFramework("SwiftUI")
+                .linkedFramework("SwiftUI"),
+                .linkedFramework("IOKit"),
+                .linkedFramework("AVFoundation"),
+                .linkedFramework("Network")
             ]
         )
     ]

@@ -65,6 +65,8 @@ cat > "${CONTENTS_DIR}/Info.plist" << 'EOF'
     <string>Yaldır, Bluetooth RGB LED şeridinize doğrudan bağlanıp renk, parlaklık ve animasyonları kontrol etmek için Bluetooth erişimi gerektirir.</string>
     <key>NSBluetoothPeripheralUsageDescription</key>
     <string>Yaldır, Bluetooth RGB LED kontrolcüsü ile doğrudan iletişim kurmak için Bluetooth erişimi gerektirir.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Yaldır, Mac mikrofonu üzerinden canlı VU metre ve ses senkronlu LED efektleri oluşturmak için mikrofon erişimi gerektirir.</string>
 </dict>
 </plist>
 EOF
