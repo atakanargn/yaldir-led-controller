@@ -6,7 +6,7 @@
 
 **Ultra-lightweight native macOS studio, 1D LED arcade, and direct BLE controller for Zengge `E5` addressable RGB LED strips.**
 
-[![Platform](https://img.shields.io/badge/platform-macOS%2013%2B-000000?style=flat-square&logo=apple)](https://www.apple.com/macos/)
+[![Platform](https://img.shields.io/badge/platform-macOS%2013%2B%20%7C%20iOS%2016%2B-000000?style=flat-square&logo=apple)](https://www.apple.com/macos/)
 [![Swift](https://img.shields.io/badge/Swift-5.10%2B-F05138?style=flat-square&logo=swift&logoColor=white)](https://swift.org/)
 [![Protocol](https://img.shields.io/badge/BLE-Zengge%20E5%20%2F%20Product%200x004C-0082FC?style=flat-square&logo=bluetooth&logoColor=white)](#zengge-e5-ble-protocol)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
@@ -113,6 +113,21 @@ Build a stripped whole-module-optimized release bundle, compressed `.dmg` drag-t
 ./scripts/package_release.sh --universal
 ```
 
+### iPhone / iOS App (Shared Core + CoreMotion + Haptics)
+
+`yaldir-led-controller` includes a native **iOS 16+ SwiftUI app** (`Yaldir-iOS.xcodeproj`) sharing 90% of its protocol, BLE V-Sync, animation, and game engines with macOS, plus iPhone-exclusive features:
+- **Gyro Tilt Ball & Target Catch (`CoreMotion`)** — Tilt your iPhone left and right to roll a glowing physics ball across all 20 physical LEDs and catch targets on your wall.
+- **Shake-to-Trigger** — Shake your iPhone to pop a random vivid color or toggle Elastic Bounce with Taptic feedback.
+- **Touch-First 2P Split-Thumb Arcade** — Play 2-player LED Pong and Tug of War with split thumb pads, plus Simon Color Memory and Reflex Hunter with `UIImpactFeedbackGenerator` haptics.
+- **20-Zone Finger Painter & iPhone Mic VU** — Drag a finger across the strip to paint zones, stream iPhone microphone VU/bass visuals, or run iPhone battery, ambient clock, 4-7-8 breathing, and Morse beacon modes.
+
+Deploy directly to a paired iPhone:
+
+```bash
+./scripts/deploy_ios.sh
+# Or open Yaldir-iOS.xcodeproj in Xcode, pick your Team & iPhone, and press Run.
+```
+
 On first launch, grant macOS Bluetooth permission when prompted. Ensure any vendor mobile/desktop LED app is closed so the BLE peripheral is free to accept connections.
 
 ### Keyboard Shortcuts
@@ -180,8 +195,21 @@ yaldir-led-controller/
 ├── assets/
 │   └── yaldir-logo.png               # Turkic 8-point Seljuk star emblem (Turkuaz & Yaldız)
 ├── scripts/
-│   ├── generate_icon.swift           # Procedural macOS AppIcon.icns & logo generator
-│   └── package_release.sh            # DMG installer, ZIP archive & SHA256SUMS builder
+│   ├── generate_icon.swift           # Procedural macOS AppIcon.icns, logo & full-bleed iOS icon
+│   ├── generate_ios_project.py       # Deterministic Yaldir-iOS.xcodeproj generator
+│   ├── deploy_ios.sh                 # Build, sign, install & launch on paired iPhone
+│   └── package_release.sh            # macOS DMG installer, ZIP archive & SHA256SUMS builder
+├── Yaldir-iOS.xcodeproj/             # Native iOS 16+ Xcode project sharing Sources/Yaldir core
+├── iOS/                              # Touch-first iPhone UI, CoreMotion gyro/shake & haptics
+│   ├── YaldirIOSApp.swift
+│   ├── IOSHaptics.swift
+│   ├── IOSMotionEngine.swift         # Gyro Tilt Ball, Tilt Target Game & Shake trigger
+│   ├── IOSRootView.swift
+│   ├── IOSColorView.swift
+│   ├── IOSAnimationsView.swift
+│   ├── IOSLiveAndMotionView.swift
+│   ├── IOSGamesView.swift            # 1P & 2P Split-Thumb Arcade + Simon Color Memory
+│   └── IOSMoreView.swift             # 20-Zone Finger Painter, iPhone Mic VU, Smart, Focus
 └── Sources/Yaldir/
     ├── YaldirApp.swift               # App entry point, WindowGroup, MenuBarExtra, shortcuts
     ├── Localization/
@@ -203,6 +231,7 @@ yaldir-led-controller/
     └── Views/
         ├── MainView.swift            # Zero-blur dark studio shell, TR/EN toggle, BLE console
         ├── YaldirEmblem.swift        # Vector Turkic 8-point star Canvas emblem
+        ├── SharedControls.swift      # Cross-platform HSV wheel, gradient slider & Canvas strip bar
         ├── ColorControlView.swift    # GPU-cached HSV color wheel, sliders, whites, swatches
         ├── AnimationView.swift       # Hardware E5 02 preset gallery + custom studio
         ├── LiveFXView.swift          # Bounce & shader dashboard + single-pass Canvas 20-LED bar
