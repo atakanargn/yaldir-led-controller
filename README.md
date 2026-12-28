@@ -96,7 +96,7 @@ Other Zengge BLE v7 controllers exposing service `0xFFFF` (`FF01`/`FF02`) and th
 ### Build & Run
 
 ```bash
-git clone https://github.com/<your-username>/yaldir-led-controller.git
+git clone https://github.com/atakanargn/yaldir-led-controller.git
 cd yaldir-led-controller
 
 ./build_app.sh
@@ -232,6 +232,7 @@ yaldir-led-controller/
         ├── MainView.swift            # Zero-blur dark studio shell, TR/EN toggle, BLE console
         ├── YaldirEmblem.swift        # Vector Turkic 8-point star Canvas emblem
         ├── SharedControls.swift      # Cross-platform HSV wheel, gradient slider & Canvas strip bar
+        ├── AboutView.swift           # Cross-platform About screen & GitHub link
         ├── ColorControlView.swift    # GPU-cached HSV color wheel, sliders, whites, swatches
         ├── AnimationView.swift       # Hardware E5 02 preset gallery + custom studio
         ├── LiveFXView.swift          # Bounce & shader dashboard + single-pass Canvas 20-LED bar
