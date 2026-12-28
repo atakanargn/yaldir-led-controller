@@ -16,7 +16,7 @@
 
 Bluetooth RGB LED şeridinizi üretici mobil uygulamalarına, bulut hesaplarına veya arka plan yüküne ihtiyaç duymadan doğrudan Mac ve iPhone üzerinden kontrol edin. Gerçek zamanlı 20 bölge fizik simülasyonları, fiziksel şerit üzerinde oynanan 1D LED oyunları, Pomodoro ışık çubuğu, Mac telemetrisi ve yerel otomasyon API'si içerir.
 
-[v1.0.0 macOS Universal (.dmg) İndir](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0) · [Adım Adım Paket Yakalama & Protokol Rehberi](docs/REVERSE_ENGINEERING_GUIDE.md)
+[v1.0.0 macOS Universal (.dmg) İndir](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0) · [Zengge Protokol Rehberi](docs/REVERSE_ENGINEERING_GUIDE.md) · [Genel BLE Çözümleme & AI Skill](docs/BLE_SNIFFING_PLAYBOOK.md)
 
 </div>
 
@@ -150,7 +150,23 @@ Bu proje, üretici uygulamasına ait hiçbir binary'ye dokunmadan tamamen standa
 5. **Standalone Live Doğrulama** — Vendor app'i kapatıp tek başına Swift CoreBluetooth ile `E5 03`, `E5 02` ve `E0 01` göndererek şeridi doğrudan kontrol ettik.
 6. **Closed-Loop BLE V-Sync & Yaldır** — `30 ms` blind timer'da ölçülen `%60` packet drop'ı, her `16 EA 81` ACK notification'ını bekleyen **BLE V-Sync** (`%0` drop, ~12–16 FPS) ve 75B zero-alloc encoder ile çözdük; üstüne live physics, 1D LED arcade, telemetri, localhost REST API ve iPhone uygulamasını kurduk.
 
-Tüm raw log kesitleri, çalıştırılabilir scanner kodu, byte map'ler ve mimari diyagramlar için tam rehbere bakın: **[docs/REVERSE_ENGINEERING_GUIDE.md](docs/REVERSE_ENGINEERING_GUIDE.md)** ([English](docs/REVERSE_ENGINEERING_GUIDE.en.md)).
+Tüm raw log kesitleri, bölüm başı Türkçe terim sözlükleri, çalıştırılabilir scanner kodu, byte map'ler ve mimari diyagramlar için tam rehbere bakın: **[docs/REVERSE_ENGINEERING_GUIDE.md](docs/REVERSE_ENGINEERING_GUIDE.md)** ([English](docs/REVERSE_ENGINEERING_GUIDE.en.md)).
+
+### Herhangi Bir BLE Cihaz İçin Genel Rehber & Yapay Zeka Skill'i (`ble-protocol-decoder`)
+
+Aynı metodolojiyi yalnızca LED şeritler için değil; **akıllı terazi, termometre, masa motoru, klavye, kulaklık veya herhangi bir BLE cihazın** gelen/giden (`TX`/`RX`) verilerini yakalayıp çözmek için bağımsız rehber ve hazır **AI Agent Skill** olarak da paketledik:
+
+- **Genel BLE Yakalama & Çözümleme Rehberi**: **[docs/BLE_SNIFFING_PLAYBOOK.md](docs/BLE_SNIFFING_PLAYBOOK.md)** ([English](docs/BLE_SNIFFING_PLAYBOOK.en.md)) — Single-central kilidi, CoreBluetooth / `bleak` tarama, GATT & MTU tespiti, 4 evrensel yakalama yöntemi (`open --stderr`, PacketLogger, Android `btsnoop_hci.log` + Wireshark, nRF52840), differential hex diff, replay doğrulama ve BLE V-Sync.
+- **Hazır AI Skill Paketi**: **[`.agents/skills/ble-protocol-decoder/SKILL.md`](.agents/skills/ble-protocol-decoder/SKILL.md)**
+  - Antigravity / Codex çalışma alanında `.agents/skills/` altından otomatik algılanır.
+  - Dahili CLI araçları: macOS CoreBluetooth tarayıcı/GATT inceleyici ([`ble_scan.swift`](.agents/skills/ble-protocol-decoder/scripts/ble_scan.swift)) ve otomatik hex diff / sequence / length / checksum analizörü ([`ble_hex_diff.py`](.agents/skills/ble-protocol-decoder/scripts/ble_hex_diff.py)).
+  - Tüm projelerde global kullanmak için:
+    ```bash
+    # Antigravity / Codex global
+    cp -R .agents/skills/ble-protocol-decoder ~/.gemini/config/skills/
+    # Claude Code global
+    cp -R .agents/skills/ble-protocol-decoder ~/.claude/skills/
+    ```
 
 ---
 
@@ -204,8 +220,15 @@ yaldir-led-controller/
 ├── README.en.md                      # İngilizce dokümantasyon
 ├── CHANGELOG.md                      # Türkçe & İngilizce sürüm notları
 ├── docs/
-│   ├── REVERSE_ENGINEERING_GUIDE.md  # Adım adım paket yakalama ve protokol rehberi (TR)
-│   └── REVERSE_ENGINEERING_GUIDE.en.md # Step-by-step capture & protocol guide (EN)
+│   ├── REVERSE_ENGINEERING_GUIDE.md    # Zengge E5 adım adım rehber + terim sözlüğü (TR)
+│   ├── REVERSE_ENGINEERING_GUIDE.en.md # Zengge E5 step-by-step protocol guide (EN)
+│   ├── BLE_SNIFFING_PLAYBOOK.md        # Herhangi bir BLE cihaz için genel TX/RX çözümleme rehberi (TR)
+│   └── BLE_SNIFFING_PLAYBOOK.en.md     # Universal BLE TX/RX capture & decoding playbook (EN)
+├── .agents/skills/ble-protocol-decoder/
+│   ├── SKILL.md                        # Evrensel AI Agent BLE protokol çözümleme skill'i
+│   ├── scripts/ble_scan.swift          # macOS CoreBluetooth BLE scanner & GATT/MTU CLI
+│   ├── scripts/ble_hex_diff.py         # Otomatik hex diff, sequence, length & checksum analizörü
+│   └── references/capture_methods.md   # PacketLogger, Android HCI snoop & Wireshark referansı
 ├── build_app.sh                      # WMO stripped macOS release derleme ve imzalama
 ├── .github/workflows/build.yml       # macOS CI derleme ve paketleme iş akışı
 ├── assets/

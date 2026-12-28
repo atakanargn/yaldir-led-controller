@@ -16,7 +16,7 @@
 
 Control your Bluetooth RGB LED strip directly from macOS and iPhone without vendor mobile wrappers, cloud accounts, or background bloat. Features real-time 20-zone physics simulations, playable physical LED strip games, Pomodoro progress lighting, Mac telemetry, and a local automation REST API.
 
-[Download v1.0.0 macOS Universal (.dmg)](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0) · [Step-by-Step Packet Capture & Protocol Guide](docs/REVERSE_ENGINEERING_GUIDE.en.md)
+[Download v1.0.0 macOS Universal (.dmg)](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0) · [Zengge Protocol Guide](docs/REVERSE_ENGINEERING_GUIDE.en.md) · [Universal BLE Playbook & AI Skill](docs/BLE_SNIFFING_PLAYBOOK.en.md)
 
 </div>
 
@@ -134,6 +134,17 @@ Yaldır was built from scratch using standard BLE observation—without decrypti
 6. **BLE V-Sync & Yaldır** — Eliminated the `60%` packet drop observed under blind `30 ms` timers by pacing 75B zero-alloc `E5 03` frames strictly off `16 EA 81` hardware ACKs (`0%` loss, ~12–16 FPS), powering real-time physics, 1D LED games, telemetry, REST API, and iOS companion apps.
 
 Read the complete walkthrough with real captured hex dumps, scanner code, byte maps, and architecture diagrams: **[docs/REVERSE_ENGINEERING_GUIDE.en.md](docs/REVERSE_ENGINEERING_GUIDE.en.md)** ([Türkçe](docs/REVERSE_ENGINEERING_GUIDE.md)).
+
+### Universal BLE Decoding Playbook & AI Agent Skill (`ble-protocol-decoder`)
+
+We also generalized the entire TX/RX capture and reverse-engineering workflow for **any** BLE peripheral (scales, sensors, bulbs, desks, wearables) and packaged it as a reusable AI Agent Skill:
+
+- **Device-Agnostic BLE Playbook**: **[docs/BLE_SNIFFING_PLAYBOOK.en.md](docs/BLE_SNIFFING_PLAYBOOK.en.md)** ([Türkçe](docs/BLE_SNIFFING_PLAYBOOK.md)) — Covers advertising discovery, GATT/MTU probing, 4 universal capture channels (`open --stderr`, PacketLogger, Android `btsnoop_hci.log` + Wireshark, nRF52840), differential hex analysis, standalone replay, and closed-loop BLE V-Sync.
+- **AI Agent Skill**: **[`.agents/skills/ble-protocol-decoder/SKILL.md`](.agents/skills/ble-protocol-decoder/SKILL.md)** with executable [`ble_scan.swift`](.agents/skills/ble-protocol-decoder/scripts/ble_scan.swift) (CoreBluetooth scanner/GATT inspector) and [`ble_hex_diff.py`](.agents/skills/ble-protocol-decoder/scripts/ble_hex_diff.py) (automated hex diff, sequence, length, bitpack & checksum analyzer).
+  ```bash
+  # Install globally for Antigravity / Codex or Claude Code
+  cp -R .agents/skills/ble-protocol-decoder ~/.gemini/config/skills/
+  ```
 
 ---
 
