@@ -86,16 +86,19 @@ struct MainView: View {
             Color(red: 0.045, green: 0.052, blue: 0.072)
                 .ignoresSafeArea()
 
-            LinearGradient(
-                colors: ambientColors,
-                startPoint: .leading,
-                endPoint: .trailing
+            // Zero-blur native radial aura (no offscreen Gaussian blur pass or VRAM overhead)
+            RadialGradient(
+                gradient: Gradient(colors: [
+                    (ambientColors.first ?? .cyan).opacity(ble.deviceState.isPowerOn ? 0.24 : 0.05),
+                    (ambientColors.last ?? .purple).opacity(ble.deviceState.isPowerOn ? 0.10 : 0.02),
+                    Color.clear
+                ]),
+                center: UnitPoint(x: 0.5, y: 0.0),
+                startRadius: 10,
+                endRadius: 420
             )
-            .frame(height: 195)
-            .blur(radius: 75)
-            .opacity(ble.deviceState.isPowerOn ? 0.34 : 0.08)
-            .offset(y: -45)
-            .animation(.easeInOut(duration: 0.4), value: ambientColors)
+            .frame(height: 250)
+            .animation(.easeInOut(duration: 0.35), value: ambientColors)
             .ignoresSafeArea()
 
             VStack(spacing: 0) {
@@ -141,24 +144,7 @@ struct MainView: View {
     private var headerBar: some View {
         HStack(spacing: 12) {
             HStack(spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: ble.deviceState.isPowerOn
-                                    ? [ambientColors.first ?? .cyan, ambientColors.last ?? .purple]
-                                    : [Color.white.opacity(0.12), Color.white.opacity(0.06)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 34, height: 34)
-                        .shadow(color: (ambientColors.first ?? .cyan).opacity(ble.deviceState.isPowerOn ? 0.55 : 0), radius: 10)
-
-                    Image(systemName: "light.strip.2")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
+                YaldirEmblem(isLit: ble.deviceState.isPowerOn, size: 36)
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Yaldır")

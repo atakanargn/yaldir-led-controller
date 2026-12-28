@@ -243,11 +243,13 @@ final class BLEManager: NSObject, ObservableObject {
         }
     }
 
-    /// Closed-loop zero-backlog 20-segment stream frame for Live FX, 1D LED Games, and Focus timers.
-    /// Does not mutate @Published properties on BLEManager so MainView never re-renders at stream FPS.
+    /// Closed-loop zero-backlog, zero-intermediate-allocation 20-segment stream frame.
     @discardableResult
     func streamLiveSegments(_ segments: [HSVColor], brightness: Double = 100.0, paced: Bool = false) -> Bool {
-        guard status.isConnected else { return false }
+        guard status.isConnected,
+              let peripheral = connectedPeripheral,
+              peripheral.state == .connected,
+              let writeChar = writeCharacteristic else { return false }
         if paced && isLiveFrameInFlight {
             return false
         }
@@ -265,8 +267,15 @@ final class BLEManager: NSObject, ObservableObject {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.16, execute: watchdog)
         }
 
-        let payload = ZenggeProtocol.segmentColorsPayload(segments, masterBrightness: brightness)
-        writeRaw(payload: payload, cmdId: ZenggeProtocol.cmdIdControl, label: nil)
+        let seq = sequenceNumber
+        sequenceNumber &+= 1
+        if negotiatedMTU >= 75 {
+            let packet = ZenggeProtocol.encodeLiveSegmentsPacket(segments, masterBrightness: brightness, seq: seq)
+            peripheral.writeValue(packet, for: writeChar, type: .withoutResponse)
+        } else {
+            let payload = ZenggeProtocol.segmentColorsPayload(segments, masterBrightness: brightness)
+            writeRaw(payload: payload, cmdId: ZenggeProtocol.cmdIdControl, label: nil)
+        }
         return true
     }
 
@@ -556,8 +565,8 @@ final class BLEManager: NSObject, ObservableObject {
         let preview = bytes.prefix(16).map { String(format: "%02x", $0) }.joined(separator: " ") + (bytes.count > 16 ? " ..." : "")
         let entry = PacketLogEntry(timestamp: Date(), direction: direction, label: label, byteCount: bytes.count, hexPreview: preview)
         packetLog.insert(entry, at: 0)
-        if packetLog.count > 35 {
-            packetLog.removeLast(packetLog.count - 35)
+        if packetLog.count > 25 {
+            packetLog.removeLast(packetLog.count - 25)
         }
     }
 
@@ -574,11 +583,13 @@ final class BLEManager: NSObject, ObservableObject {
 
     private func startRSSITimer() {
         stopRSSITimer()
-        rssiTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { [weak self] _ in
+        let timer = Timer.scheduledTimer(withTimeInterval: 12.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.connectedPeripheral?.readRSSI()
             }
         }
+        timer.tolerance = 3.0
+        rssiTimer = timer
     }
 
     private func stopRSSITimer() {

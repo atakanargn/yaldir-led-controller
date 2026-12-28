@@ -239,7 +239,7 @@ struct HSVColorWheel: View {
             let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
 
             ZStack {
-                // Wheel spectrum
+                // GPU-cached static spectrum wheel (rendered once, zero redraw while dragging thumb)
                 Circle()
                     .fill(
                         AngularGradient(
@@ -266,9 +266,9 @@ struct HSVColorWheel: View {
                     .clipShape(Circle())
                     .overlay(
                         Circle()
-                            .stroke(Color.white.opacity(0.18), lineWidth: 2)
+                            .stroke(Color.white.opacity(0.18), lineWidth: 1.5)
                     )
-                    .shadow(color: Color.black.opacity(0.45), radius: 18, y: 8)
+                    .drawingGroup()
 
                 // Thumb indicator
                 let angleRad = hue * .pi / 180.0

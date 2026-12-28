@@ -107,6 +107,7 @@ final class SmartModesEngine: ObservableObject {
     private var morseTimeline: [MorseStep] = []
     private var morseIndex: Int = 0
     private var morseStepElapsed: Double = 0
+    private var lastSentSignature: [Int] = []
 
     func attach(to ble: BLEManager) {
         self.ble = ble
@@ -126,6 +127,7 @@ final class SmartModesEngine: ObservableObject {
         isRunning = true
         startTime = CACurrentMediaTime()
         chargeWavePhase = 0
+        lastSentSignature = []
 
         if activeMode == .morseBeacon {
             buildMorseTimeline()
@@ -135,18 +137,20 @@ final class SmartModesEngine: ObservableObject {
         let interval: TimeInterval
         switch activeMode {
         case .cpuMeter: interval = 0.25
-        case .batteryGauge: interval = 0.14
-        case .ambientClock: interval = 0.20
+        case .batteryGauge: interval = 0.16
+        case .ambientClock: interval = 0.25
         case .breathing478: interval = 0.11
-        case .circadian: interval = 2.0
+        case .circadian: interval = 5.0
         case .morseBeacon: interval = 0.07
         }
 
-        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+        let t = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.tick(dt: interval)
             }
         }
+        t.tolerance = interval * 0.2
+        timer = t
         tick(dt: interval)
     }
 
@@ -182,7 +186,13 @@ final class SmartModesEngine: ObservableObject {
         case .morseBeacon:
             stepMorseBeacon(dt: dt)
         }
-        ble?.streamLiveSegments(stripBuffer, brightness: brightness, paced: false)
+        // Deduplicate unchanged frames to avoid unnecessary BLE wakeups (especially in Clock/Circadian/Battery)
+        let briScale = brightness / 100.0
+        let sig = stripBuffer.map { (Int($0.hue.rounded()) << 16) | (Int($0.saturation.rounded()) << 8) | Int(($0.value * briScale).rounded()) }
+        if sig != lastSentSignature {
+            lastSentSignature = sig
+            ble?.streamLiveSegments(stripBuffer, brightness: brightness, paced: false)
+        }
     }
 
     // MARK: - 1. Live macOS CPU Meter (Mach host_processor_info)

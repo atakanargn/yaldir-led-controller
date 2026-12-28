@@ -65,6 +65,53 @@ enum ZenggeProtocol {
         return out
     }
 
+    /// Zero-intermediate-allocation 75-byte BLE v0 framed packet for high-FPS live 20-zone streaming.
+    @inline(__always)
+    static func encodeLiveSegmentsPacket(
+        _ segments: [HSVColor],
+        masterBrightness: Double,
+        seq: UInt8
+    ) -> Data {
+        var data = Data(count: 75)
+        let briScale = max(0.0, min(100.0, masterBrightness)) / 100.0
+        data.withUnsafeMutableBytes { raw in
+            guard let ptr = raw.baseAddress?.assumingMemoryBound(to: UInt8.self) else { return }
+            // Transport v0 single-frame header (8 bytes): totalLen = 67 (0x0043), len+1 = 68 (0x44), cmdId = 0x0B
+            ptr[0] = 0x00
+            ptr[1] = seq
+            ptr[2] = 0x80
+            ptr[3] = 0x00
+            ptr[4] = 0x00
+            ptr[5] = 0x43
+            ptr[6] = 0x44
+            ptr[7] = cmdIdControl
+            // E5 03 header (7 bytes)
+            ptr[8] = 0xE5
+            ptr[9] = 0x03
+            ptr[10] = 0x00
+            ptr[11] = 0x00
+            ptr[12] = 0x00
+            ptr[13] = 0x00
+            ptr[14] = 0x14
+
+            let segCount = segments.count
+            let fallback = segments.last ?? .off
+            var offset = 15
+            for i in 0..<20 {
+                let c = i < segCount ? segments[i] : fallback
+                let h = max(0, min(360, Int(c.hue.rounded())))
+                let s = max(0, min(100, Int(c.saturation.rounded())))
+                let packed = (h << 7) | s
+                let v = max(0, min(100, Int((c.value * briScale).rounded())))
+                ptr[offset] = UInt8((packed >> 8) & 0xFF)
+                ptr[offset + 1] = UInt8(packed & 0xFF)
+                ptr[offset + 2] = UInt8(v)
+                offset += 3
+            }
+        }
+        return data
+    }
+
     /// Hardware animated scene payload (`E5 02`, up to 100 pixels, segmented transport, cmdId = 0x0B).
     static func animationPayload(
         mode: UInt8,

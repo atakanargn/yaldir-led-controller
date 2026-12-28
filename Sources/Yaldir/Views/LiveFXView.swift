@@ -222,22 +222,37 @@ struct LiveFXView: View {
     }
 }
 
-/// Reusable glowing 20-LED virtual strip bar used across Live FX, Games, and Focus views.
+/// Ultra-lightweight single-pass GPU Canvas 20-LED strip visualizer (zero SwiftUI view diffing).
 struct LiveStripBar: View {
     let colors: [HSVColor]
     var height: CGFloat = 20
 
     var body: some View {
-        HStack(spacing: 4) {
-            ForEach(0..<20, id: \.self) { idx in
+        Canvas { ctx, size in
+            let count = 20
+            let spacing: CGFloat = 4
+            let cellWidth = max(4, (size.width - spacing * CGFloat(count - 1)) / CGFloat(count))
+            let corner = min(4.5, cellWidth * 0.35)
+
+            for idx in 0..<count {
                 let col = idx < colors.count ? colors[idx] : .off
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(col.value <= 1 ? Color.white.opacity(0.06) : col.swiftUIColor)
-                    .shadow(color: col.value <= 1 ? .clear : col.vividSwiftUIColor.opacity(0.75), radius: 6)
+                let x = CGFloat(idx) * (cellWidth + spacing)
+                let rect = CGRect(x: x, y: 0, width: cellWidth, height: size.height)
+                let pill = Path(roundedRect: rect, cornerRadius: corner, style: .continuous)
+
+                if col.value <= 1 {
+                    ctx.fill(pill, with: .color(Color.white.opacity(0.06)))
+                } else {
+                    let swiftColor = col.swiftUIColor
+                    // Subtle soft halo drawn cheaply without offscreen shadow passes
+                    let glowRect = rect.insetBy(dx: -2, dy: -2)
+                    let glowPath = Path(roundedRect: glowRect, cornerRadius: corner + 2, style: .continuous)
+                    ctx.fill(glowPath, with: .color(swiftColor.opacity(0.26)))
+                    ctx.fill(pill, with: .color(swiftColor))
+                }
             }
         }
         .frame(height: height)
-        .drawingGroup()
         .padding(7)
         .background(
             RoundedRectangle(cornerRadius: 11, style: .continuous)

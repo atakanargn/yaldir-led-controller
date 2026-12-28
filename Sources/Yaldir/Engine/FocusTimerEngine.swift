@@ -53,6 +53,7 @@ final class FocusTimerEngine: ObservableObject {
     private let ownerID = "focus_timer"
     private var tickCount: Int = 0
     private var startColor: HSVColor = .warmWhite
+    private var lastSentSignature: [Int] = []
 
     var progress: Double {
         guard totalSeconds > 0 else { return 0 }
@@ -87,14 +88,17 @@ final class FocusTimerEngine: ObservableObject {
 
         ble?.claimExclusiveControl(owner: ownerID, mode: .focus)
         isRunning = true
+        lastSentSignature = []
         updateStatusLabel()
 
         timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+        let t = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.stepSecond()
             }
         }
+        t.tolerance = 0.2
+        timer = t
         renderAndSendFrame()
     }
 
@@ -208,6 +212,10 @@ final class FocusTimerEngine: ObservableObject {
         }
 
         previewBuffer = frame
-        ble?.streamLiveSegments(frame, brightness: 100.0)
+        let sig = frame.map { (Int($0.hue.rounded()) << 16) | (Int($0.saturation.rounded()) << 8) | Int($0.value.rounded()) }
+        if sig != lastSentSignature {
+            lastSentSignature = sig
+            ble?.streamLiveSegments(frame, brightness: 100.0)
+        }
     }
 }
