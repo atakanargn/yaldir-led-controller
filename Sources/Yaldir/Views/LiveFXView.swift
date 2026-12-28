@@ -15,7 +15,7 @@ struct LiveFXView: View {
                                 .font(.system(size: 14.5, weight: .bold))
                                 .foregroundStyle(.white)
                             if fx.isRunning {
-                                Text("CANLI · 14 FPS")
+                                Text(fx.measuredFPS > 0 ? "CANLI · \(fx.measuredFPS) FPS" : "BLE V-SYNC")
                                     .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                                     .foregroundStyle(.black)
                                     .padding(.horizontal, 7)
@@ -236,6 +236,7 @@ struct LiveStripBar: View {
             }
         }
         .frame(height: height)
+        .drawingGroup()
         .padding(7)
         .background(
             RoundedRectangle(cornerRadius: 11, style: .continuous)

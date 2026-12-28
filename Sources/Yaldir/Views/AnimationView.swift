@@ -123,14 +123,16 @@ struct AnimationView: View {
             }
 
             HStack(spacing: 12) {
-                // Direction selector
-                HStack(spacing: 6) {
+                // Direction selector (hardware E5 02 supports 1..6 including 60 FPS native Bounce!)
+                HStack(spacing: 5) {
                     Text("Yön:")
                         .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(.white.opacity(0.6))
 
                     directionPill(title: "İleri", icon: "arrow.right", dir: 0x01)
                     directionPill(title: "Geri", icon: "arrow.left", dir: 0x02)
+                    directionPill(title: "Bounce", icon: "arrow.left.and.right", dir: 0x05)
+                    directionPill(title: "Merkez", icon: "arrow.up.left.and.arrow.down.right", dir: 0x03)
                 }
 
                 Spacer()
