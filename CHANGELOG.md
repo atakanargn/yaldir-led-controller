@@ -1,19 +1,34 @@
-# Changelog
+# Değişiklik Geçmişi / Changelog
 
-All notable changes to **yaldir-led-controller** are documented in this file.
+**yaldir-led-controller** projesinin tüm önemli sürümleri burada belgelenir.
+All notable changes to **yaldir-led-controller** are documented here.
+
+---
 
 ## [1.0.0] - 2026-12-29
 
-### Added
-- Direct CoreBluetooth controller for Zengge BLE v7 (`Product 0x004C`) strips supporting `E0 01`, `E5 03`, `E5 02` (segmented MTU 182), `E1 05`, and `EA 81` state sync.
-- Interactive HSV color wheel, brightness/saturation sliders, 5 white temperature presets, and 12 vivid swatches.
-- 20 curated hardware animations (`E5 02`) with forward, reverse, center-out, and 60 FPS hardware bounce directions plus a Custom Animation Studio.
-- Closed-loop BLE V-Sync live 20-zone physics and procedural effects engine (Elastic Bounce, Gravity Bounce, Particle Collider, Procedural Fire, Matrix Rain, Aurora Plasma, Heartbeat, Lightning Storm, Dual Strobe).
-- Playable 1D LED Arcade directly on the physical strip: LED Pong (1P/2P), Reflex Hunter, Tug of War (Bot/2P), and Simon Color Memory.
-- 20-zone drag-to-paint Segment Painter with Fill, Shift, Mirror, Eraser, and multi-zone presets.
-- Smart Mac & Ambient Modes: Live CPU thermal meter, MacBook battery gauge, ambient LED clock, 4-7-8 guided breathing coach, circadian solar sync, and Morse code light beacon.
-- Dual-source Music Sync: Mac desktop microphone real-time VU/bass reactive engine (`AVAudioEngine`) plus 12 built-in controller mic modes (`E1 05`).
-- Focus & Automation routines: physical Pomodoro LED progress strip, Sleep Fade-Out, Sunrise Wake, and persistent Saved Scenes.
-- Loopback HTTP REST API (`127.0.0.1:55770`) for Apple Shortcuts, Raycast, and CI/CD alert flashes.
-- Live Turkish / English (`TR` / `EN`) UI switcher (`Cmd + Shift + L`) and macOS Menu Bar quick controller.
-- Bespoke interwoven Turkic 8-point Seljuk star logo, stripped WMO release build, and automated DMG/ZIP/SHA-256 release packaging.
+### Türkçe — Yenilikler
+- **Doğrudan CoreBluetooth Zengge `E5` Motoru**: `Product 0x004C` (`JACK V0.1` / BLE v7) kontrolcüler için `E0 01` güç, `E5 03` 20 bölge sabit/canlı renk, `E5 02` parçalı (MTU 182) 100 piksel donanım animasyonu, `E1 05` dahili mikrofon ve `EA 81` durum senkronu.
+- **Renk & Bölge Stüdyosu**: GPU önbellekli HSV renk çemberi, 5 beyaz tonu, 12 hızlı renk ve parmakla/fareyle 20 bölge şerit boyama.
+- **20 Donanım Animasyonu (`E5 02`)**: İleri, geri, merkezden dışa ve 60 FPS donanım Bounce (`dir=05`) yönleri + Özel Animasyon Stüdyosu.
+- **Kapalı Döngü BLE V-Sync Canlı Fizik & Bounce Motoru**: Elastic Bounce, Yerçekimi Bounce, Parçacık Çarpışması, Canlı Şömine, Matrix Yağmuru, Plazma Dalgası, Kalp Atışı, Şimşek Fırtınası ve Çakar.
+- **1D LED Oyun Merkezi**: LED Pong (1P & 2P), Refleks Avcısı, Halat Çekme (Bot / 2P) ve Simon Renk Hafızası.
+- **Akıllı Mac & Ortam Modları**: Canlı CPU termal barı, pil göstergesi, 20 LED ortam saati, 4-7-8 nefes rehberi, sirkadiyen gün ışığı ve Mors kodu feneri.
+- **Çift Kaynaklı Müzik Senkronu & Odak Rutinleri**: Mac/iPhone mikrofon canlı VU metre (`AVAudioEngine`) + kontrolcü mikrofonu (`E1 05`), fiziksel Pomodoro ilerleme şeridi, Uyku Sönümü, Gün Doğumu ve Kayıtlı Sahneler.
+- **Yerel Otomasyon API (`127.0.0.1:55770`)**: Shortcuts, Raycast ve CI/CD bildirim flaşları için yerel HTTP REST sunucu.
+- **iPhone / iOS Uygulaması (`Yaldir-iOS.xcodeproj`)**: CoreMotion Jiroskop Eğim Topu, Salla-Değiştir, Taptic haptik ve 2 oyunculu dokunmatik arcade.
+- **Marka, Dil & Paketleme**: Örgülü 8 köşeli Selçuklu yıldızı logosu, varsayılan **Türkçe (`TR`)** + canlı **İngilizce (`EN`)** dil desteği, Universal (`arm64 + x86_64`) `.dmg`, `.zip` ve `SHA256SUMS.txt` paketleri.
+
+---
+
+### English — Added
+- **Direct CoreBluetooth Zengge `E5` Engine**: Full native support for `Product 0x004C` (`JACK V0.1` / BLE v7) including `E0 01` power, `E5 03` 20-zone static/streaming color, `E5 02` segmented 100-pixel hardware animations (`MTU 182`), `E1 05` built-in mic, and `EA 81` state sync.
+- **Color & 20-Zone Studio**: GPU-cached HSV wheel, 5 white temperatures, 12 quick swatches, and drag-to-paint 20-zone Segment Painter.
+- **20 Hardware Animations (`E5 02`)**: Forward, reverse, center-out, and 60 FPS native Hardware Bounce (`dir=05`) plus Custom Animation Studio.
+- **Closed-Loop BLE V-Sync Live FX Engine**: Elastic Bounce, Gravity Bounce, Particle Collider, Procedural Fire, Matrix Rain, Aurora Plasma, Heartbeat, Lightning Storm, and Dual Strobe.
+- **Playable 1D LED Arcade**: LED Pong (1P/2P), Reflex Hunter, Tug of War (Bot/2P), and Simon Color Memory.
+- **Smart Mac & Ambient Modes**: Live CPU thermal bar, battery gauge, ambient LED clock, 4-7-8 guided breathing coach, circadian solar sync, and Morse code beacon.
+- **Dual-Source Music Sync & Focus Routines**: Mac/iPhone microphone live VU visualizer (`AVAudioEngine`) + hardware mic (`E1 05`), physical Pomodoro strip, Sleep Fade-Out, Sunrise Wake, and Saved Scenes.
+- **Loopback HTTP REST API (`127.0.0.1:55770`)**: Local automation endpoints for Apple Shortcuts, Raycast, and CI/CD alert flashes.
+- **iPhone / iOS Companion App (`Yaldir-iOS.xcodeproj`)**: CoreMotion Gyro Tilt Ball, Shake trigger, Taptic haptics, and 2P split-thumb arcade.
+- **Brand, i18n & Release Packaging**: Interwoven Turkic 8-point Seljuk star emblem, Turkish-primary (`TR`) with live English (`EN`) switcher, and Universal (`arm64 + x86_64`) `.dmg`, `.zip`, and `SHA256SUMS.txt` artifacts.
