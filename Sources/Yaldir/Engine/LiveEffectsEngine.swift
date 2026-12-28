@@ -1,0 +1,490 @@
+import Foundation
+import Combine
+
+enum LiveEffectKind: String, CaseIterable, Identifiable {
+    case elasticBounce = "Bounce (Sekme)"
+    case gravityBounce = "Yerçekimi Bounce"
+    case particleCollider = "Parçacık Çarpışması"
+    case proceduralFire = "Canlı Şömine"
+    case matrixRain = "Matrix Yağmuru"
+    case auroraPlasma = "Plazma Dalgası"
+    case heartbeat = "Kalp Atışı"
+    case lightning = "Şimşek Fırtınası"
+    case dualStrobe = "Çakar (Kırmızı/Mavi)"
+
+    var id: String { rawValue }
+
+    var subtitle: String {
+        switch self {
+        case .elasticBounce: return "Duvarlarda renk değiştiren 1-3 ışık topu"
+        case .gravityBounce: return "Gerçekçi yerçekimi ve sönümlü zıplama"
+        case .particleCollider: return "İki uçtan çarpışan parçacık ve şok dalgası"
+        case .proceduralFire: return "20 bölgeli gerçek zamanlı alev simülasyonu"
+        case .matrixRain: return "Dijital yeşil-turkuaz neon damlalar"
+        case .auroraPlasma: return "Üç harmonikli sıvı ışık dalgaları"
+        case .heartbeat: return "Merkezden yayılan çift ritim nabız"
+        case .lightning: return "Fırtına bulutu üzerinde ani elektrik çakması"
+        case .dualStrobe: return "İki yarım şerit senkron acil çakar"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .elasticBounce: return "circle.dotted.and.circle"
+        case .gravityBounce: return "arrow.down.to.line.compact"
+        case .particleCollider: return "atom"
+        case .proceduralFire: return "flame.fill"
+        case .matrixRain: return "chevron.down.2"
+        case .auroraPlasma: return "water.waves"
+        case .heartbeat: return "waveform.path.ecg"
+        case .lightning: return "bolt.fill"
+        case .dualStrobe: return "light.beacon.max.fill"
+        }
+    }
+
+    var previewColors: [HSVColor] {
+        switch self {
+        case .elasticBounce: return [.cyan, .magenta, .yellow]
+        case .gravityBounce: return [.amber, .orange, .cyan]
+        case .particleCollider: return [.cyan, .pureWhite, .magenta]
+        case .proceduralFire: return [.red, .orange, .yellow]
+        case .matrixRain: return [.green.withValue(35), .lime, .pureWhite]
+        case .auroraPlasma: return [.indigo, .cyan, .mint]
+        case .heartbeat: return [.crimson.withValue(35), .red, .pink]
+        case .lightning: return [.indigo.withValue(30), .coolWhite, .sky]
+        case .dualStrobe: return [.red, .off, .blue]
+        }
+    }
+}
+
+enum LivePaletteTheme: String, CaseIterable, Identifiable {
+    case rainbow = "Gökkuşağı"
+    case cyberpunk = "Cyberpunk"
+    case fire = "Ateş"
+    case ocean = "Okyanus"
+    case neon = "Neon"
+
+    var id: String { rawValue }
+
+    var hues: [Double] {
+        switch self {
+        case .rainbow: return [0, 45, 120, 185, 240, 295]
+        case .cyberpunk: return [312, 278, 190, 335]
+        case .fire: return [0, 18, 34, 48]
+        case .ocean: return [185, 208, 232, 160]
+        case .neon: return [140, 186, 305, 55]
+        }
+    }
+}
+
+@MainActor
+final class LiveEffectsEngine: ObservableObject {
+    @Published var isRunning: Bool = false
+    @Published var selectedEffect: LiveEffectKind = .elasticBounce
+    @Published var speed: Double = 62        // 10...100
+    @Published var brightness: Double = 92   // 10...100
+    @Published var ballCount: Int = 2        // 1...3
+    @Published var trailDecay: Double = 0.68 // 0.35...0.90
+    @Published var theme: LivePaletteTheme = .cyberpunk
+    @Published var frameBuffer: [HSVColor] = Array(repeating: .off, count: 20)
+
+    private weak var ble: BLEManager?
+    private var timer: Timer?
+    private var cancellables = Set<AnyCancellable>()
+    private let ownerID = "live_fx"
+    private let segmentCount = 20
+
+    // Internal simulation states
+    private struct BounceBall {
+        var pos: Double
+        var vel: Double
+        var hue: Double
+    }
+
+    private var balls: [BounceBall] = []
+    private var wallFlashLeft: Double = 0
+    private var wallFlashRight: Double = 0
+
+    // Gravity bounce state
+    private var gravPos: Double = 19.0
+    private var gravVel: Double = 0.0
+    private var gravHue: Double = 186.0
+    private var gravRestTicks: Int = 0
+
+    // Particle collider state
+    private var colliderPhase: Double = 0.0 // 0..1 approach, 1..2 explosion
+    private var colliderHueA: Double = 186.0
+    private var colliderHueB: Double = 315.0
+
+    // Fire / Matrix / General time states
+    private var heat: [Double] = Array(repeating: 0, count: 20)
+    private var dropLevels: [Double] = Array(repeating: 0, count: 20)
+    private var dropHues: [Double] = Array(repeating: 140, count: 20)
+    private var simTime: Double = 0.0
+    private var strobeTick: Int = 0
+    private var lightningFlash: Double = 0.0
+    private var lightningZone: Int = 10
+
+    // Persistent color canvas for smooth trails
+    private var canvasH: [Double] = Array(repeating: 185, count: 20)
+    private var canvasS: [Double] = Array(repeating: 100, count: 20)
+    private var canvasV: [Double] = Array(repeating: 0, count: 20)
+
+    func attach(to ble: BLEManager) {
+        self.ble = ble
+        ble.modeClaimSubject
+            .sink { [weak self] owner in
+                guard let self, owner != self.ownerID else { return }
+                self.stopSilently()
+            }
+            .store(in: &cancellables)
+    }
+
+    func start(_ effect: LiveEffectKind? = nil) {
+        if let effect {
+            selectedEffect = effect
+        }
+        ble?.claimExclusiveControl(owner: ownerID, mode: .liveFX)
+        resetSimulation()
+        isRunning = true
+        timer?.invalidate()
+        // ~14.3 FPS (70ms) — silky smooth on 20-zone E5 03 without saturating BLE
+        timer = Timer.scheduledTimer(withTimeInterval: 0.07, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.stepFrame()
+            }
+        }
+        stepFrame()
+    }
+
+    func stop() {
+        stopSilently()
+        if let ble {
+            ble.applySolidColor(ble.selectedColor, throttled: false)
+        }
+    }
+
+    private func stopSilently() {
+        timer?.invalidate()
+        timer = nil
+        isRunning = false
+    }
+
+    func resetSimulation() {
+        simTime = 0
+        strobeTick = 0
+        wallFlashLeft = 0
+        wallFlashRight = 0
+        canvasV = Array(repeating: 0, count: segmentCount)
+        heat = Array(repeating: 0.25, count: segmentCount)
+        dropLevels = Array(repeating: 0, count: segmentCount)
+
+        let hues = theme.hues
+        balls = (0..<max(1, min(3, ballCount))).map { idx in
+            let startPos = Double(idx) * (18.0 / Double(max(1, ballCount))) + 1.0
+            let dir: Double = (idx % 2 == 0) ? 1.0 : -1.0
+            let speedScale = 0.85 + Double(idx) * 0.22
+            return BounceBall(pos: startPos, vel: dir * speedScale, hue: hues[idx % hues.count])
+        }
+
+        gravPos = 18.5
+        gravVel = 0
+        gravHue = hues.first ?? 186
+        gravRestTicks = 0
+
+        colliderPhase = 0
+        colliderHueA = hues.first ?? 186
+        colliderHueB = hues.count > 1 ? hues[1] : 312
+    }
+
+    func rebuildBallsIfNeeded() {
+        if isRunning && selectedEffect == .elasticBounce {
+            resetSimulation()
+        }
+    }
+
+    // MARK: - Frame Stepper
+
+    private func stepFrame() {
+        let dt = 0.07
+        let speedFactor = 0.35 + (speed / 100.0) * 1.95
+        simTime += dt * speedFactor
+
+        switch selectedEffect {
+        case .elasticBounce:
+            stepElasticBounce(speedFactor: speedFactor)
+        case .gravityBounce:
+            stepGravityBounce(speedFactor: speedFactor)
+        case .particleCollider:
+            stepParticleCollider(speedFactor: speedFactor)
+        case .proceduralFire:
+            stepProceduralFire(speedFactor: speedFactor)
+        case .matrixRain:
+            stepMatrixRain(speedFactor: speedFactor)
+        case .auroraPlasma:
+            stepAuroraPlasma()
+        case .heartbeat:
+            stepHeartbeat()
+        case .lightning:
+            stepLightning(speedFactor: speedFactor)
+        case .dualStrobe:
+            stepDualStrobe(speedFactor: speedFactor)
+        }
+
+        ble?.streamLiveSegments(frameBuffer, brightness: brightness)
+    }
+
+    private func decayCanvas() {
+        let decay = max(0.25, min(0.92, trailDecay))
+        for i in 0..<segmentCount {
+            canvasV[i] *= decay
+            if canvasV[i] < 2.0 { canvasV[i] = 0 }
+        }
+    }
+
+    private func paintGaussian(pos: Double, hue: Double, sat: Double = 100, peak: Double = 100, spread: Double = 1.15) {
+        for i in 0..<segmentCount {
+            let d = abs(Double(i) - pos)
+            if d < spread * 2.2 {
+                let intensity = exp(-(d * d) / (2.0 * spread * spread)) * peak
+                if intensity > canvasV[i] {
+                    canvasV[i] = min(100, intensity)
+                    canvasH[i] = hue
+                    canvasS[i] = sat
+                }
+            }
+        }
+    }
+
+    private func commitCanvas() {
+        frameBuffer = (0..<segmentCount).map { i in
+            HSVColor(hue: canvasH[i], saturation: canvasS[i], value: canvasV[i])
+        }
+    }
+
+    private func stepElasticBounce(speedFactor: Double) {
+        decayCanvas()
+        let hues = theme.hues
+
+        for idx in balls.indices {
+            balls[idx].pos += balls[idx].vel * 0.52 * speedFactor
+            if balls[idx].pos <= 0 {
+                balls[idx].pos = 0
+                balls[idx].vel = abs(balls[idx].vel)
+                balls[idx].hue = nextHue(after: balls[idx].hue, in: hues)
+                wallFlashLeft = 100
+            } else if balls[idx].pos >= Double(segmentCount - 1) {
+                balls[idx].pos = Double(segmentCount - 1)
+                balls[idx].vel = -abs(balls[idx].vel)
+                balls[idx].hue = nextHue(after: balls[idx].hue, in: hues)
+                wallFlashRight = 100
+            }
+            paintGaussian(pos: balls[idx].pos, hue: balls[idx].hue, sat: 100, peak: 100, spread: 1.05)
+        }
+
+        if wallFlashLeft > 5 {
+            paintGaussian(pos: 0, hue: 48, sat: 25, peak: wallFlashLeft, spread: 0.9)
+            wallFlashLeft *= 0.55
+        }
+        if wallFlashRight > 5 {
+            paintGaussian(pos: Double(segmentCount - 1), hue: 48, sat: 25, peak: wallFlashRight, spread: 0.9)
+            wallFlashRight *= 0.55
+        }
+
+        commitCanvas()
+    }
+
+    private func stepGravityBounce(speedFactor: Double) {
+        decayCanvas()
+        let gravity = 0.24 * speedFactor
+        gravVel -= gravity
+        gravPos += gravVel
+
+        if gravPos <= 0 {
+            gravPos = 0
+            if abs(gravVel) > 0.35 {
+                gravVel = abs(gravVel) * 0.80
+                gravHue = nextHue(after: gravHue, in: theme.hues)
+                wallFlashLeft = 100
+            } else {
+                gravVel = 0
+                gravRestTicks += 1
+                if gravRestTicks >= 8 {
+                    gravRestTicks = 0
+                    gravVel = 2.65 * sqrt(speedFactor)
+                    gravHue = nextHue(after: gravHue, in: theme.hues)
+                }
+            }
+        } else if gravPos >= Double(segmentCount - 1) {
+            gravPos = Double(segmentCount - 1)
+            gravVel = -abs(gravVel) * 0.5
+        }
+
+        paintGaussian(pos: gravPos, hue: gravHue, sat: 100, peak: 100, spread: 1.1)
+        if wallFlashLeft > 5 {
+            paintGaussian(pos: 0, hue: 45, sat: 20, peak: wallFlashLeft, spread: 0.8)
+            wallFlashLeft *= 0.5
+        }
+        commitCanvas()
+    }
+
+    private func stepParticleCollider(speedFactor: Double) {
+        decayCanvas()
+        colliderPhase += 0.045 * speedFactor
+
+        if colliderPhase < 1.0 {
+            let posA = colliderPhase * 9.5
+            let posB = 19.0 - colliderPhase * 9.5
+            paintGaussian(pos: posA, hue: colliderHueA, sat: 100, peak: 100, spread: 1.0)
+            paintGaussian(pos: posB, hue: colliderHueB, sat: 100, peak: 100, spread: 1.0)
+        } else if colliderPhase < 2.0 {
+            let shock = (colliderPhase - 1.0)
+            let radius = shock * 10.5
+            let intensity = (1.0 - shock) * 100.0
+            let sat = shock * 100.0
+            let waveHue = (colliderHueA + colliderHueB) * 0.5
+            paintGaussian(pos: 9.5 - radius, hue: waveHue, sat: sat, peak: intensity, spread: 1.35)
+            paintGaussian(pos: 9.5 + radius, hue: waveHue, sat: sat, peak: intensity, spread: 1.35)
+            if shock < 0.25 {
+                paintGaussian(pos: 9.5, hue: 55, sat: 10, peak: 100 * (1.0 - shock * 4.0), spread: 1.8)
+            }
+        } else {
+            colliderPhase = 0
+            let hues = theme.hues
+            colliderHueA = nextHue(after: colliderHueA, in: hues)
+            colliderHueB = nextHue(after: colliderHueB, in: hues)
+        }
+
+        commitCanvas()
+    }
+
+    private func stepProceduralFire(speedFactor: Double) {
+        // Organic flickering embers with thermal smoothing
+        for i in 0..<segmentCount {
+            let cool = Double.random(in: 0.03...0.14) * min(1.5, speedFactor)
+            heat[i] = max(0.08, heat[i] - cool)
+        }
+        let sparkCount = max(2, ballCount + 1)
+        for _ in 0..<sparkCount {
+            if Double.random(in: 0...1) < 0.62 {
+                let idx = Int.random(in: 0..<segmentCount)
+                heat[idx] = min(1.0, heat[idx] + Double.random(in: 0.35...0.75))
+            }
+        }
+        var smoothed = heat
+        for i in 1..<(segmentCount - 1) {
+            smoothed[i] = (heat[i - 1] * 0.22 + heat[i] * 0.56 + heat[i + 1] * 0.22)
+        }
+        heat = smoothed
+
+        frameBuffer = heat.map { h in
+            let clamped = max(0, min(1, h))
+            let hue = clamped * 44.0 // deep red (0) to warm gold (44)
+            let sat = clamped > 0.85 ? (100.0 - (clamped - 0.85) * 320.0) : 100.0
+            let val = 18.0 + clamped * 82.0
+            return HSVColor(hue: hue, saturation: max(25, sat), value: val)
+        }
+    }
+
+    private func stepMatrixRain(speedFactor: Double) {
+        let decay = max(0.55, min(0.88, trailDecay))
+        for i in 0..<segmentCount {
+            dropLevels[i] *= decay
+            if dropLevels[i] < 0.04 { dropLevels[i] = 0 }
+        }
+
+        let spawnProb = 0.25 + Double(ballCount) * 0.14
+        if Double.random(in: 0...1) < spawnProb {
+            let idx = Int.random(in: 0..<segmentCount)
+            dropLevels[idx] = 1.0
+            dropHues[idx] = theme == .fire ? Double.random(in: 10...45) : (theme == .cyberpunk ? Double.random(in: 180...310) : Double.random(in: 118...168))
+        }
+
+        frameBuffer = (0..<segmentCount).map { i in
+            let lv = dropLevels[i]
+            if lv <= 0.01 { return .off }
+            let sat = lv > 0.82 ? 32.0 : 100.0
+            return HSVColor(hue: dropHues[i], saturation: sat, value: lv * 100.0)
+        }
+    }
+
+    private func stepAuroraPlasma() {
+        let hues = theme.hues
+        let baseHue = hues.first ?? 186
+        let span: Double = (theme == .rainbow) ? 180.0 : 75.0
+        frameBuffer = (0..<segmentCount).map { i in
+            let x = Double(i) / Double(segmentCount - 1) * .pi * 2.0
+            let w1 = sin(x * 1.4 + simTime * 2.1)
+            let w2 = cos(x * 2.3 - simTime * 1.5)
+            let w3 = sin((x + simTime) * 1.8)
+            let combined = (w1 + w2 + w3) / 3.0 // -1..1
+            let norm = (combined + 1.0) * 0.5
+            let hue = (baseHue + norm * span).truncatingRemainder(dividingBy: 360)
+            let val = 28.0 + norm * 72.0
+            return HSVColor(hue: hue < 0 ? hue + 360 : hue, saturation: 94, value: val)
+        }
+    }
+
+    private func stepHeartbeat() {
+        let cycle = simTime.truncatingRemainder(dividingBy: 1.6)
+        let beat1 = exp(-pow((cycle - 0.22) / 0.09, 2))
+        let beat2 = exp(-pow((cycle - 0.50) / 0.11, 2)) * 0.82
+        let pulse = max(beat1, beat2)
+        let baseHue = theme.hues.first ?? 352
+
+        frameBuffer = (0..<segmentCount).map { i in
+            let distFromCenter = abs(Double(i) - 9.5) / 9.5
+            let wave = max(0, pulse - distFromCenter * 0.52)
+            let val = 10.0 + min(1.0, wave * 1.35) * 90.0
+            let sat = wave > 0.7 ? 72.0 : 100.0
+            return HSVColor(hue: baseHue, saturation: sat, value: val)
+        }
+    }
+
+    private func stepLightning(speedFactor: Double) {
+        if lightningFlash > 0.08 {
+            lightningFlash *= 0.52
+        } else {
+            lightningFlash = 0
+            if Double.random(in: 0...1) < 0.09 * speedFactor {
+                lightningFlash = 1.0
+                lightningZone = Int.random(in: 2...(segmentCount - 3))
+            }
+        }
+
+        frameBuffer = (0..<segmentCount).map { i in
+            let cloud = 12.0 + 8.0 * sin(Double(i) * 0.5 + simTime)
+            if lightningFlash > 0.05 {
+                let dist = abs(i - lightningZone)
+                let spread = max(0, 1.0 - Double(dist) / 4.5) * lightningFlash
+                if spread > 0.15 {
+                    return HSVColor(hue: 205, saturation: max(0, (1.0 - spread) * 65), value: min(100, cloud + spread * 100))
+                }
+            }
+            return HSVColor(hue: 235, saturation: 90, value: cloud)
+        }
+    }
+
+    private func stepDualStrobe(speedFactor: Double) {
+        strobeTick += 1
+        let period = max(1, Int(round(3.2 / max(0.4, speedFactor))))
+        let step = (strobeTick / period) % 6
+        let leftOn = (step == 0 || step == 2)
+        let rightOn = (step == 3 || step == 5)
+        frameBuffer = (0..<segmentCount).map { i in
+            if i < 10 {
+                return leftOn ? .red : .off
+            } else {
+                return rightOn ? .blue : .off
+            }
+        }
+    }
+
+    private func nextHue(after current: Double, in hues: [Double]) -> Double {
+        guard !hues.isEmpty else { return (current + 47).truncatingRemainder(dividingBy: 360) }
+        if let idx = hues.firstIndex(where: { abs($0 - current) < 5 }) {
+            return hues[(idx + 1) % hues.count]
+        }
+        return hues.randomElement() ?? current
+    }
+}
