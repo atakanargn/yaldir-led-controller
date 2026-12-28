@@ -3,6 +3,7 @@ import CoreGraphics
 
 let outDir = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : ".build/Yaldir.iconset"
 let standaloneLogoPath = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : nil
+let iosIconPath = CommandLine.arguments.count > 3 ? CommandLine.arguments[3] : nil
 
 let fm = FileManager.default
 try? fm.removeItem(atPath: outDir)
@@ -10,14 +11,29 @@ try fm.createDirectory(atPath: outDir, withIntermediateDirectories: true)
 
 /// Draws an understated, architectural Turkic 8-pointed woven Seljuk star ("Yaldır")
 /// in deep obsidian slate, refined turquoise (Turkuaz), and pale gilded gold (Yaldız).
-func renderYaldirIcon(size: Int) -> NSImage {
-    let s = CGFloat(size)
-    let image = NSImage(size: NSSize(width: s, height: s))
-    image.lockFocus()
-    guard let ctx = NSGraphicsContext.current?.cgContext else {
-        image.unlockFocus()
-        return image
+func renderYaldirBitmap(size: Int, fullBleed: Bool = false) -> NSBitmapImageRep {
+    let rep = NSBitmapImageRep(
+        bitmapDataPlanes: nil,
+        pixelsWide: size,
+        pixelsHigh: size,
+        bitsPerSample: 8,
+        samplesPerPixel: 4,
+        hasAlpha: true,
+        isPlanar: false,
+        colorSpaceName: .deviceRGB,
+        bytesPerRow: 0,
+        bitsPerPixel: 0
+    )!
+    rep.size = NSSize(width: size, height: size)
+
+    NSGraphicsContext.saveGraphicsState()
+    guard let nsCtx = NSGraphicsContext(bitmapImageRep: rep) else {
+        NSGraphicsContext.restoreGraphicsState()
+        return rep
     }
+    NSGraphicsContext.current = nsCtx
+    let ctx = nsCtx.cgContext
+    let s = CGFloat(size)
 
     ctx.setAllowsAntialiasing(true)
     ctx.setShouldAntialias(true)
@@ -25,10 +41,12 @@ func renderYaldirIcon(size: Int) -> NSImage {
 
     let colorSpace = CGColorSpaceCreateDeviceRGB()
 
-    let margin = s * 0.085
+    let margin = fullBleed ? 0.0 : s * 0.085
     let rect = CGRect(x: margin, y: margin, width: s - margin * 2, height: s - margin * 2)
-    let cornerRadius = rect.width * 0.228
-    let squircle = CGPath(roundedRect: rect, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
+    let cornerRadius = fullBleed ? 0.0 : rect.width * 0.228
+    let squircle = fullBleed
+        ? CGPath(rect: rect, transform: nil)
+        : CGPath(roundedRect: rect, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
     let center = CGPoint(x: rect.midX, y: rect.midY)
 
     ctx.saveGState()
@@ -240,14 +258,12 @@ func renderYaldirIcon(size: Int) -> NSImage {
     ctx.restoreGState()
 
     ctx.restoreGState()
-    image.unlockFocus()
-    return image
+    NSGraphicsContext.restoreGraphicsState()
+    return rep
 }
 
-func savePNG(_ image: NSImage, to path: String) throws {
-    guard let tiff = image.tiffRepresentation,
-          let rep = NSBitmapImageRep(data: tiff),
-          let png = rep.representation(using: .png, properties: [:]) else {
+func savePNG(_ rep: NSBitmapImageRep, to path: String) throws {
+    guard let png = rep.representation(using: .png, properties: [:]) else {
         return
     }
     let url = URL(fileURLWithPath: path)
@@ -269,11 +285,15 @@ let specs: [(String, Int)] = [
 ]
 
 for (filename, px) in specs {
-    try savePNG(renderYaldirIcon(size: px), to: "\(outDir)/\(filename)")
+    try savePNG(renderYaldirBitmap(size: px, fullBleed: false), to: "\(outDir)/\(filename)")
 }
 
 if let logoPath = standaloneLogoPath {
-    try savePNG(renderYaldirIcon(size: 512), to: logoPath)
+    try savePNG(renderYaldirBitmap(size: 512, fullBleed: false), to: logoPath)
     print("Generated standalone logo at \(logoPath)")
+}
+if let iosPath = iosIconPath {
+    try savePNG(renderYaldirBitmap(size: 1024, fullBleed: true), to: iosPath)
+    print("Generated full-bleed iOS AppIcon at \(iosPath)")
 }
 print("Generated iconset at \(outDir)")

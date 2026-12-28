@@ -1,0 +1,316 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		2C6A6CA7133DE22B1D5AAB76 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AED535D00A35248169B1CFE /* Localization.swift */; };
+		9AB1F799AA79BE2DCF46CEA9 /* LEDModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53C070E7487C180EB45E6BB7 /* LEDModels.swift */; };
+		C564D799A30E55D0AB89B447 /* SavedSceneStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A5B067F2F407FF73032C42 /* SavedSceneStore.swift */; };
+		62E085A7D3D797B66B61A4DE /* ZenggeProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD577172645ACCFC380D2E82 /* ZenggeProtocol.swift */; };
+		6EFF465FA2A844519134A0C6 /* BLEManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74134C21A4635830B2FDAD10 /* BLEManager.swift */; };
+		B12814EA0866F50E03861439 /* LiveEffectsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 667E56F93C8EDC87C74149FC /* LiveEffectsEngine.swift */; };
+		FD3591F9E6C9D5711DDC0E29 /* LEDGameEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D7C93B13E2B98BC7641A5FA /* LEDGameEngine.swift */; };
+		DD179B4331088A16713612A5 /* FocusTimerEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD737E9444060411D1A58ABC /* FocusTimerEngine.swift */; };
+		C1C34DF0F1D13FD64F1A9AE3 /* SmartModesEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87B8D8EDAFFE578CDA685A4F /* SmartModesEngine.swift */; };
+		6936AD9ADBE1C558D8F46B64 /* MacAudioReactiveEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A193371DBCFB8DBEB0B1B6E /* MacAudioReactiveEngine.swift */; };
+		FE7C1A4CDADACD3D286B0461 /* YaldirEmblem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B13C8484ED5E7A2778F57AF /* YaldirEmblem.swift */; };
+		BF533D116A34B7B0C98EC8B9 /* SharedControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15062B365152B68B740AA067 /* SharedControls.swift */; };
+		4685B14C46407257F8C92BD0 /* YaldirIOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 997EF8C752A737A3C1E8F6BE /* YaldirIOSApp.swift */; };
+		57B4CE50739B7AF8983491FF /* IOSHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D27A4E08AF756CCEFBAF15A /* IOSHaptics.swift */; };
+		5F8192784088435E2DD51175 /* IOSMotionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D52550D9EE899968F1546654 /* IOSMotionEngine.swift */; };
+		3C2FECE32057563232A69EFD /* IOSRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6880F0400B40367770ACBB9 /* IOSRootView.swift */; };
+		3378470DED8757C7FE9068F4 /* IOSColorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FBFD1CE310FB640EE70AD90 /* IOSColorView.swift */; };
+		A891E96612556CD9EEB3345F /* IOSAnimationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C9F6859622435C5F78B2F0 /* IOSAnimationsView.swift */; };
+		6D35BF27C1506FE7DD22B445 /* IOSLiveAndMotionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AE070C6EDC0A80B2E5BC6F6 /* IOSLiveAndMotionView.swift */; };
+		505203DA574D335154406FFE /* IOSGamesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5CC1FDDAD8568510CF0CF57 /* IOSGamesView.swift */; };
+		74FD7D839E5CF43197D761F0 /* IOSMoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D0DB47794C9D29C072E987 /* IOSMoreView.swift */; };
+		6E12D0DF0DCFF5D8EA5FF1F8 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1F40E2D5556D0C2C79D521AC /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		4AED535D00A35248169B1CFE /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Localization.swift"; path = "Sources/Yaldir/Localization/Localization.swift"; sourceTree = SOURCE_ROOT; };
+		53C070E7487C180EB45E6BB7 /* LEDModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LEDModels.swift"; path = "Sources/Yaldir/Models/LEDModels.swift"; sourceTree = SOURCE_ROOT; };
+		D7A5B067F2F407FF73032C42 /* SavedSceneStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SavedSceneStore.swift"; path = "Sources/Yaldir/Models/SavedSceneStore.swift"; sourceTree = SOURCE_ROOT; };
+		AD577172645ACCFC380D2E82 /* ZenggeProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ZenggeProtocol.swift"; path = "Sources/Yaldir/Models/ZenggeProtocol.swift"; sourceTree = SOURCE_ROOT; };
+		74134C21A4635830B2FDAD10 /* BLEManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BLEManager.swift"; path = "Sources/Yaldir/Bluetooth/BLEManager.swift"; sourceTree = SOURCE_ROOT; };
+		667E56F93C8EDC87C74149FC /* LiveEffectsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LiveEffectsEngine.swift"; path = "Sources/Yaldir/Engine/LiveEffectsEngine.swift"; sourceTree = SOURCE_ROOT; };
+		7D7C93B13E2B98BC7641A5FA /* LEDGameEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LEDGameEngine.swift"; path = "Sources/Yaldir/Engine/LEDGameEngine.swift"; sourceTree = SOURCE_ROOT; };
+		CD737E9444060411D1A58ABC /* FocusTimerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FocusTimerEngine.swift"; path = "Sources/Yaldir/Engine/FocusTimerEngine.swift"; sourceTree = SOURCE_ROOT; };
+		87B8D8EDAFFE578CDA685A4F /* SmartModesEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SmartModesEngine.swift"; path = "Sources/Yaldir/Engine/SmartModesEngine.swift"; sourceTree = SOURCE_ROOT; };
+		6A193371DBCFB8DBEB0B1B6E /* MacAudioReactiveEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MacAudioReactiveEngine.swift"; path = "Sources/Yaldir/Engine/MacAudioReactiveEngine.swift"; sourceTree = SOURCE_ROOT; };
+		0B13C8484ED5E7A2778F57AF /* YaldirEmblem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "YaldirEmblem.swift"; path = "Sources/Yaldir/Views/YaldirEmblem.swift"; sourceTree = SOURCE_ROOT; };
+		15062B365152B68B740AA067 /* SharedControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SharedControls.swift"; path = "Sources/Yaldir/Views/SharedControls.swift"; sourceTree = SOURCE_ROOT; };
+		997EF8C752A737A3C1E8F6BE /* YaldirIOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "YaldirIOSApp.swift"; path = "iOS/YaldirIOSApp.swift"; sourceTree = SOURCE_ROOT; };
+		0D27A4E08AF756CCEFBAF15A /* IOSHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "IOSHaptics.swift"; path = "iOS/IOSHaptics.swift"; sourceTree = SOURCE_ROOT; };
+		D52550D9EE899968F1546654 /* IOSMotionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "IOSMotionEngine.swift"; path = "iOS/IOSMotionEngine.swift"; sourceTree = SOURCE_ROOT; };
+		A6880F0400B40367770ACBB9 /* IOSRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "IOSRootView.swift"; path = "iOS/IOSRootView.swift"; sourceTree = SOURCE_ROOT; };
+		6FBFD1CE310FB640EE70AD90 /* IOSColorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "IOSColorView.swift"; path = "iOS/IOSColorView.swift"; sourceTree = SOURCE_ROOT; };
+		D4C9F6859622435C5F78B2F0 /* IOSAnimationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "IOSAnimationsView.swift"; path = "iOS/IOSAnimationsView.swift"; sourceTree = SOURCE_ROOT; };
+		7AE070C6EDC0A80B2E5BC6F6 /* IOSLiveAndMotionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "IOSLiveAndMotionView.swift"; path = "iOS/IOSLiveAndMotionView.swift"; sourceTree = SOURCE_ROOT; };
+		D5CC1FDDAD8568510CF0CF57 /* IOSGamesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "IOSGamesView.swift"; path = "iOS/IOSGamesView.swift"; sourceTree = SOURCE_ROOT; };
+		A9D0DB47794C9D29C072E987 /* IOSMoreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "IOSMoreView.swift"; path = "iOS/IOSMoreView.swift"; sourceTree = SOURCE_ROOT; };
+		1F40E2D5556D0C2C79D521AC /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = iOS/Assets.xcassets; sourceTree = SOURCE_ROOT; };
+		50EA88137B6B1A5E8013193C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = iOS/Info.plist; sourceTree = SOURCE_ROOT; };
+		F72FE0D810F5FBA68FAFC421 /* Yaldir.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Yaldir.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		CF5BDB0BEAFE176F9629192A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		DF891E785808226D241F246E = {
+			isa = PBXGroup;
+			children = (
+				7A6860A1A04070265E6C4DE6 /* SharedCore */,
+				AEC055979FBB39CE216AF3FC /* iOS */,
+				00C45FD35CB0F9C5F764F070 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		7A6860A1A04070265E6C4DE6 /* SharedCore */ = {
+			isa = PBXGroup;
+			children = (
+				4AED535D00A35248169B1CFE /* Localization.swift */,
+				53C070E7487C180EB45E6BB7 /* LEDModels.swift */,
+				D7A5B067F2F407FF73032C42 /* SavedSceneStore.swift */,
+				AD577172645ACCFC380D2E82 /* ZenggeProtocol.swift */,
+				74134C21A4635830B2FDAD10 /* BLEManager.swift */,
+				667E56F93C8EDC87C74149FC /* LiveEffectsEngine.swift */,
+				7D7C93B13E2B98BC7641A5FA /* LEDGameEngine.swift */,
+				CD737E9444060411D1A58ABC /* FocusTimerEngine.swift */,
+				87B8D8EDAFFE578CDA685A4F /* SmartModesEngine.swift */,
+				6A193371DBCFB8DBEB0B1B6E /* MacAudioReactiveEngine.swift */,
+				0B13C8484ED5E7A2778F57AF /* YaldirEmblem.swift */,
+				15062B365152B68B740AA067 /* SharedControls.swift */,
+			);
+			name = SharedCore;
+			sourceTree = "<group>";
+		};
+		AEC055979FBB39CE216AF3FC /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				997EF8C752A737A3C1E8F6BE /* YaldirIOSApp.swift */,
+				0D27A4E08AF756CCEFBAF15A /* IOSHaptics.swift */,
+				D52550D9EE899968F1546654 /* IOSMotionEngine.swift */,
+				A6880F0400B40367770ACBB9 /* IOSRootView.swift */,
+				6FBFD1CE310FB640EE70AD90 /* IOSColorView.swift */,
+				D4C9F6859622435C5F78B2F0 /* IOSAnimationsView.swift */,
+				7AE070C6EDC0A80B2E5BC6F6 /* IOSLiveAndMotionView.swift */,
+				D5CC1FDDAD8568510CF0CF57 /* IOSGamesView.swift */,
+				A9D0DB47794C9D29C072E987 /* IOSMoreView.swift */,
+				1F40E2D5556D0C2C79D521AC /* Assets.xcassets */,
+				50EA88137B6B1A5E8013193C /* Info.plist */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		00C45FD35CB0F9C5F764F070 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F72FE0D810F5FBA68FAFC421 /* Yaldir.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E8200685E789BAB42069BFBB /* YaldirIOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D28A2B497FA98060CD1B56AC /* Build configuration list for PBXNativeTarget "YaldirIOS" */;
+			buildPhases = (
+				1CDF2F71A52B082132B04DFF /* Sources */,
+				CF5BDB0BEAFE176F9629192A /* Frameworks */,
+				C02F1309AF4906C92F1EAD44 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = YaldirIOS;
+			productName = Yaldir;
+			productReference = F72FE0D810F5FBA68FAFC421 /* Yaldir.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		36D0F10E5A7303D6A7F82B83 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					E8200685E789BAB42069BFBB = {
+						CreatedOnToolsVersion = 16.0;
+						DevelopmentTeam = 999ZM98R73;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 3D29D9F3A882C4202964FB56 /* Build configuration list for PBXProject "Yaldir-iOS" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = tr;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				tr,
+				en,
+				Base,
+			);
+			mainGroup = DF891E785808226D241F246E;
+			productRefGroup = 00C45FD35CB0F9C5F764F070 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E8200685E789BAB42069BFBB /* YaldirIOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C02F1309AF4906C92F1EAD44 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6E12D0DF0DCFF5D8EA5FF1F8 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1CDF2F71A52B082132B04DFF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2C6A6CA7133DE22B1D5AAB76 /* Localization.swift in Sources */,
+				9AB1F799AA79BE2DCF46CEA9 /* LEDModels.swift in Sources */,
+				C564D799A30E55D0AB89B447 /* SavedSceneStore.swift in Sources */,
+				62E085A7D3D797B66B61A4DE /* ZenggeProtocol.swift in Sources */,
+				6EFF465FA2A844519134A0C6 /* BLEManager.swift in Sources */,
+				B12814EA0866F50E03861439 /* LiveEffectsEngine.swift in Sources */,
+				FD3591F9E6C9D5711DDC0E29 /* LEDGameEngine.swift in Sources */,
+				DD179B4331088A16713612A5 /* FocusTimerEngine.swift in Sources */,
+				C1C34DF0F1D13FD64F1A9AE3 /* SmartModesEngine.swift in Sources */,
+				6936AD9ADBE1C558D8F46B64 /* MacAudioReactiveEngine.swift in Sources */,
+				FE7C1A4CDADACD3D286B0461 /* YaldirEmblem.swift in Sources */,
+				BF533D116A34B7B0C98EC8B9 /* SharedControls.swift in Sources */,
+				4685B14C46407257F8C92BD0 /* YaldirIOSApp.swift in Sources */,
+				57B4CE50739B7AF8983491FF /* IOSHaptics.swift in Sources */,
+				5F8192784088435E2DD51175 /* IOSMotionEngine.swift in Sources */,
+				3C2FECE32057563232A69EFD /* IOSRootView.swift in Sources */,
+				3378470DED8757C7FE9068F4 /* IOSColorView.swift in Sources */,
+				A891E96612556CD9EEB3345F /* IOSAnimationsView.swift in Sources */,
+				6D35BF27C1506FE7DD22B445 /* IOSLiveAndMotionView.swift in Sources */,
+				505203DA574D335154406FFE /* IOSGamesView.swift in Sources */,
+				74FD7D839E5CF43197D761F0 /* IOSMoreView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		62C0502E9DD2F4A0E153A290 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A1076DB52F6D567F23A74575 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		9586E89FBE346731A8FAC1E8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 999ZM98R73;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = iOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.atakanargn.yaldir.ios";
+				PRODUCT_NAME = Yaldir;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C08309BB1D0C93C4165F9DF3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 999ZM98R73;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = iOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.atakanargn.yaldir.ios";
+				PRODUCT_NAME = Yaldir;
+				STRIP_INSTALLED_PRODUCT = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3D29D9F3A882C4202964FB56 /* Build configuration list for PBXProject "Yaldir-iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				62C0502E9DD2F4A0E153A290 /* Debug */,
+				A1076DB52F6D567F23A74575 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D28A2B497FA98060CD1B56AC /* Build configuration list for PBXNativeTarget "YaldirIOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9586E89FBE346731A8FAC1E8 /* Debug */,
+				C08309BB1D0C93C4165F9DF3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 36D0F10E5A7303D6A7F82B83 /* Project object */;
+}
