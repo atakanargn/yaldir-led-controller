@@ -55,7 +55,7 @@ flowchart LR
 
 | Terim | Türkçe Karşılığı ve Kısa Açıklama |
 | --- | --- |
-| **Single-Central Lock** | Çoğu BLE cihazı aynı anda tek bir telefon/bilgisayar bağlantısı kabul eder; bağlıyken görünmez olur. |
+| **Single-Central Lock** | Çoğu BLE cihazı aynı anda tek bir mobil cihaz/bilgisayar bağlantısı kabul eder; bağlıyken görünmez olur. |
 | **Advertising Packet** | Cihazın bağlanılmadan önce etrafa yayınladığı isim, servis UUID'si, Manufacturer Data ve Service Data içeren kısa paket. |
 | **Manufacturer Data / Service Data** | Üreticinin advertising içine gömdüğü cihaz kimliği, MAC, firmware veya sensör değeri byte'ları. |
 | **RSSI** | Sinyal gücü (dBm). Cihazı diğer onlarca BLE aygıtı arasından ayırmak için yakın mesafede `-35` ile `-55` arası aranır. |
@@ -63,7 +63,7 @@ flowchart LR
 </details>
 
 ### 1. Altın Kural: Başka Bağlantı Kalmasın
-Cihazı prize takın veya açın; **üretici uygulamasını hem telefonda hem bilgisayarda tamamen kapatın**. Aksi halde cihaz reklam (advertising) yayınını durdurur ve taramada çıkmaz.
+Cihazı prize takın veya açın; **üretici uygulamasını hem mobil cihazda hem bilgisayarda tamamen kapatın**. Aksi halde cihaz reklam (advertising) yayınını durdurur ve taramada çıkmaz.
 
 ### 2. Cihazı Tarama
 Bu repodaki hazır [`ble_scan.swift`](../.agents/skills/ble-protocol-decoder/scripts/ble_scan.swift) aracını macOS'ta doğrudan çalıştırabilirsiniz:

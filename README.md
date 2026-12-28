@@ -6,7 +6,7 @@
 
 **Türkçe** · [English](README.en.md)
 
-**Zengge `E5` adreslenebilir RGB LED şeritleri için ultra hafif, doğrudan Bluetooth (BLE) tabanlı macOS ve iOS kontrol stüdyosu, canlı fizik motoru ve 1D LED oyun merkezi.**
+**Zengge `E5` adreslenebilir RGB LED şeridi üzerinden Bluetooth Low Energy (BLE) gelen/giden paketlerini yakalama, bit seviyesinde çözümleme ve bağımsız kontrolcü yazmayı uygulamalı öğrenme projesi — çıktısı olarak ultra hafif native macOS ve iOS uygulaması.**
 
 [![Platform](https://img.shields.io/badge/platform-macOS%2013%2B%20%7C%20iOS%2016%2B-000000?style=flat-square&logo=apple)](https://github.com/atakanargn/yaldir-led-controller/releases/latest)
 [![Swift](https://img.shields.io/badge/Swift-5.10%2B-F05138?style=flat-square&logo=swift&logoColor=white)](https://swift.org/)
@@ -14,7 +14,7 @@
 [![Sürüm](https://img.shields.io/badge/sürüm-v1.0.0-18D4E8?style=flat-square)](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0)
 [![Lisans](https://img.shields.io/badge/lisans-MIT-green?style=flat-square)](LICENSE)
 
-Bluetooth RGB LED şeridinizi üretici mobil uygulamalarına, bulut hesaplarına veya arka plan yüküne ihtiyaç duymadan doğrudan Mac ve iPhone üzerinden kontrol edin. Gerçek zamanlı 20 bölge fizik simülasyonları, fiziksel şerit üzerinde oynanan 1D LED oyunları, Pomodoro ışık çubuğu, Mac telemetrisi ve yerel otomasyon API'si içerir.
+Bu proje, yalnızca bir LED kontrol uygulaması geliştirmek için değil; **belgelenmemiş bir Bluetooth Low Energy (BLE) cihazının gelen/giden (`TX`/`RX`) veri paketlerini binary kırmadan yakalamayı, protokolünü sıfırdan çözmeyi ve doğrudan `CoreBluetooth` ile kendi istemcisini yazmayı uygulamalı olarak öğrenmek** amacıyla oluşturuldu. Üretici uygulamalarına veya bulut hesaplarına bağlı kalmadan çalışan macOS ve iOS uygulamaları, canlı 20 bölge fizik motoru, 1D LED oyunları ve yerel REST API bu öğrenme sürecinin somut birer çıktısıdır.
 
 [v1.0.0 macOS Universal (.dmg) İndir](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0) · [Zengge Protokol Rehberi](docs/REVERSE_ENGINEERING_GUIDE.md) · [Genel BLE Çözümleme & AI Skill](docs/BLE_SNIFFING_PLAYBOOK.md)
 
@@ -38,7 +38,30 @@ Bluetooth RGB LED şeridinizi üretici mobil uygulamalarına, bulut hesaplarına
 
 ---
 
-## Özellikler
+## Projenin Asıl Amacı: BLE Paket Çözümleme Öğrenme Laboratuvarı
+
+Bu depodaki macOS/iOS arayüzü, efektler ve 1D LED oyunları tek başına amaç değil; **gerçek bir BLE cihazının haberleşmesini baştan sona çözme pratiğinin** canlı birer demonstrasyonudur. Projeyi inceleyen biri şu mühendislik sürecini sıfırdan öğrenebilir ve kendi başka bir Bluetooth cihazına (akıllı lamba, terazi, termometre, sensör, klavye vb.) uygulayabilir:
+
+1. **Cihazı Takma & BLE Scan** — Single-central BLE kilidine dikkat ederek CoreBluetooth scanner ile `JACK V0.1:1046D8C8AC80` cihazını ve 14-byte `0x5A00` Service Data'yı (`BLE v7`, `Product ID 0x004C`, `LED v3`) çözme.
+2. **GATT & MTU Negotiation** — `0xFFFF` servisi altındaki `0xFF01` (`TX`) ve `0xFF02` (`RX`) characteristic'lerini çıkarma; bağlantıda ATT MTU'nun `20B`'den `182B`'ye yükselmesini (~450 ms) bekleme.
+3. **Live Packet Capture (`open --stderr`)** — Legacy `E1 01`/`E1 03` komutları `0x004C` donanımında tepki vermeyince vendor app'in runtime `stderr` loglarını (`open -n -a ZENGGE.app --stderr /tmp/zengge_stderr.log`) izole aksiyonlarla kaydedip gerçek `E5` TX/RX hex akışını alma.
+4. **Bit-Level Decoding** — 8-byte Transport v0 framing'i (`00 <seq> 80 00 ...`), 309B segmented animasyonları (`40 <seq> ...`) ve 3-byte compact HSV packing formülünü (`packed = (hue << 7) | sat`) çözme.
+5. **Standalone Live Doğrulama** — Vendor app kapalıyken tek başına Swift CoreBluetooth ile `E5 03`, `E5 02` ve `E0 01` gönderip fiziksel tepkiyi doğrulama.
+6. **Closed-Loop BLE V-Sync & Uygulama** — `30 ms` blind timer'da ölçülen `%60` packet drop'ı, her `16 EA 81` ACK notification'ını bekleyen **BLE V-Sync** (`%0` drop, ~12–16 FPS) ve 75B zero-alloc encoder ile çözüp üzerine macOS ve iOS uygulamasını kurma.
+
+### Öğrenme Rehberleri ve Yapay Zeka Skill'i (`ble-protocol-decoder`)
+
+- **Zengge `E5` Vaka Analizi (Adım Adım + Bölüm Başı Terim Sözlüğü)**: **[docs/REVERSE_ENGINEERING_GUIDE.md](docs/REVERSE_ENGINEERING_GUIDE.md)** ([English](docs/REVERSE_ENGINEERING_GUIDE.en.md))
+- **Herhangi Bir BLE Cihaz İçin Genel TX/RX Çözümleme Rehberi**: **[docs/BLE_SNIFFING_PLAYBOOK.md](docs/BLE_SNIFFING_PLAYBOOK.md)** ([English](docs/BLE_SNIFFING_PLAYBOOK.en.md)) — Single-central kilidi, CoreBluetooth / `bleak` tarama, GATT & MTU tespiti, 4 evrensel yakalama yöntemi (`open --stderr`, PacketLogger, Android `btsnoop_hci.log` + Wireshark, nRF52840), differential hex diff, replay doğrulama ve BLE V-Sync.
+- **Hazır AI Agent Skill Paketi**: **[`.agents/skills/ble-protocol-decoder/SKILL.md`](.agents/skills/ble-protocol-decoder/SKILL.md)** — Antigravity / Codex'te `.agents/skills/` altından otomatik algılanır; [`ble_scan.swift`](.agents/skills/ble-protocol-decoder/scripts/ble_scan.swift) (BLE scanner & GATT/MTU CLI) ve [`ble_hex_diff.py`](.agents/skills/ble-protocol-decoder/scripts/ble_hex_diff.py) (otomatik hex diff / sequence / length / checksum analizörü) içerir.
+  ```bash
+  # Tüm projelerde global kullanmak için (Antigravity / Codex veya Claude Code)
+  cp -R .agents/skills/ble-protocol-decoder ~/.gemini/config/skills/
+  ```
+
+---
+
+## Uygulama Özellikleri (Çözülen Protokol Üzerine İnşa Edilenler)
 
 ### Aydınlatma Stüdyosu
 - **Doğrudan CoreBluetooth Bağlantısı** — `JACK V0.1` / Zengge `0xFFFF` BLE kontrolcülerini otomatik bulur, yeniden bağlanır, `182B` MTU anlaşması ve v0 parçalı paket gönderimini kendisi yönetir.
@@ -67,12 +90,12 @@ Doğrudan odanızdaki fiziksel LED şeridi üzerinde canlı oynanan, düşük ge
 
 ### Akıllı Mac Telemetrisi, Sağlık & Yerel REST API
 - **CPU Yükü Barı** — Native macOS işlemci yükünü (`host_processor_info`) yeşilden kırmızıya canlı termal bara dönüştürür.
-- **Pil Göstergesi** — MacBook / iPhone pil yüzdesini ve şarj olurken akan enerji dalgasını gösterir.
+- **Pil Göstergesi** — macOS / iOS cihaz pil yüzdesini ve şarj olurken akan enerji dalgasını gösterir.
 - **Ortam Saati** — Saat, dakika ve kayan saniye noktasını doğrudan 20 LED şeritte gösterir.
 - **4-7-8 Nefes Rehberi** — 4 sn turkuaz genişleme (nefes al), 7 sn ışıltılı tutma, 8 sn mor daralma (yavaşça ver) fiziksel nefes koçu.
 - **Sirkadiyen Gün Işığı** — Günün saatine göre oda renk sıcaklığını (`2000K`–`5800K`) otomatik ayarlar.
 - **Mors Kodu Feneri** — Yazdığınız herhangi bir metni (`SOS`, `YALDIR` vb.) gerçek Uluslararası Mors Kodu olarak yakar.
-- **Çift Kaynaklı Müzik Senkronu** — **Mac / iPhone Mikrofonu Canlı VU / Merkez Bas / Gökkuşağı Ritim / Ateş Enerjisi** (`AVAudioEngine` + BLE V-Sync) veya kontrolcünün **Dahili Donanım Mikrofonu** (`E1 05`).
+- **Çift Kaynaklı Müzik Senkronu** — **macOS / iOS Mikrofonu Canlı VU / Merkez Bas / Gökkuşağı Ritim / Ateş Enerjisi** (`AVAudioEngine` + BLE V-Sync) veya kontrolcünün **Dahili Donanım Mikrofonu** (`E1 05`).
 - **Odak Zamanlayıcıları & Sahneler** — 20 LED'i fiziksel ilerleme çubuğuna çeviren **Pomodoro**, otomatik kapamalı **Uyku Sönümü**, **Gün Doğumu** simülasyonu ve menü çubuğundan tek tıkla çağrılan **Kayıtlı Sahneler**.
 - **Canlı Çift Dil (`TR` / `EN`)** — Varsayılan dil Türkçe, üst bar veya `Cmd + Shift + L` ile yeniden başlatmadan İngilizce geçişi.
 - **Yerel Otomasyon REST API (`127.0.0.1:55770`)** — Apple Shortcuts, Raycast, Stream Deck ve CI/CD build uyarıları için yalnızca yerel ağa açık opsiyonel HTTP sunucu:
@@ -82,10 +105,10 @@ Doğrudan odanızdaki fiziksel LED şeridi üzerinde canlı oynanan, düşük ge
   - `POST /bounce` — `{"effect": "elasticBounce" | "gravityBounce" | "particleCollider" | "proceduralFire" | ...}`
   - `POST /flash` — `{"hue": 120, "times": 3}` (uyarı flaşı atıp otomatik olarak önceki ışığa döner)
 
-### iPhone / iOS Uygulaması (Ortak Çekirdek + CoreMotion + Haptik)
-`Yaldir-iOS.xcodeproj`, protokol ve motor kodunun %90'ını macOS ile paylaşır ve iPhone'a özel özellikler ekler:
-- **Jiroskop Eğim Topu & Hedef Yakalama (`CoreMotion`)** — iPhone'u sağa sola eğerek ışık topunu gerçek LED şeritte yuvarlayın ve altın hedefleri yakalayın.
-- **Salla-Değiştir** — Telefonu sallayarak anında rastgele renk veya Bounce modunu tetikleyin.
+### iOS Uygulaması (Ortak Çekirdek + CoreMotion + Haptik)
+`Yaldir-iOS.xcodeproj`, protokol ve motor kodunun %90'ını macOS ile paylaşır ve iOS'a özel özellikler ekler:
+- **Jiroskop Eğim Topu & Hedef Yakalama (`CoreMotion`)** — Cihazı sağa sola eğerek ışık topunu gerçek LED şeritte yuvarlayın ve altın hedefleri yakalayın.
+- **Salla-Değiştir** — Cihazı sallayarak anında rastgele renk veya Bounce modunu tetikleyin.
 - **2 Oyunculu Dokunmatik Arcade & Taptic Haptik** — Bölünmüş ekran dokunmatik LED Pong, Halat Çekme, Simon Hafıza ve parmakla 20-bölge boyama.
 
 ---
@@ -135,11 +158,11 @@ Universal `.dmg`, `.zip` ve `SHA256SUMS.txt` paketleri üretmek için:
 ./scripts/package_release.sh --universal
 ```
 
-### 3. iPhone'a Kurulum (iOS 16+)
+### 3. iOS'a Kurulum (iOS 16+)
 
 ```bash
 ./scripts/deploy_ios.sh
-# Veya Yaldir-iOS.xcodeproj dosyasını Xcode'da açıp iPhone'unuzu seçerek Run basın.
+# Veya Yaldir-iOS.xcodeproj dosyasını Xcode'da açıp iOS cihazınızı seçerek Run basın.
 ```
 
 ### Klavye Kısayolları (macOS)
@@ -152,37 +175,6 @@ Universal `.dmg`, `.zip` ve `SHA256SUMS.txt` paketleri üretmek için:
 | `Space` / `A` / `Sol Ok` | Oyunlarda ana vuruş / 1. Oyuncu |
 | `L` / `Sağ Ok` | 2. Oyuncu (LED Pong Düello & Halat Çekme) |
 | `1` / `2` / `3` / `4` | Simon Renk Hafızası renk padleri |
-
----
-
-## Nasıl Yapıldı? (Adım Adım Reverse Engineering & Paket Yakalama)
-
-Bu proje, üretici uygulamasına ait hiçbir binary'ye dokunmadan tamamen standart BLE gözlemiyle sıfırdan inşa edildi:
-
-1. **Cihazı Takma & BLE Scan** — Single-central BLE kilidine dikkat ederek CoreBluetooth scanner ile `JACK V0.1:1046D8C8AC80` cihazını ve 14-byte `0x5A00` Service Data'yı (`BLE v7`, `Product ID 0x004C`, `LED v3`) çözdük.
-2. **GATT & MTU Negotiation** — `0xFFFF` servisi altındaki `0xFF01` (`TX`) ve `0xFF02` (`RX`) characteristic'lerini çıkardık; bağlantıda ATT MTU'nun `20B`'den `182B`'ye yükselmesini (~450 ms) beklememiz gerektiğini tespit ettik.
-3. **Live Packet Capture (`open --stderr`)** — Legacy `E1 01`/`E1 03` komutları `0x004C` donanımında renk değiştirmediği için vendor app'in kendi runtime `stderr` loglarını (`open -n -a ZENGGE.app --stderr /tmp/zengge_stderr.log`) izole aksiyonlarla kaydedip gerçek `E5` TX/RX hex akışını aldık.
-4. **Bit-Level Decoding** — 8-byte Transport v0 framing'i (`00 <seq> 80 00 ...`), 309B segmented animasyonları (`40 <seq> ...`) ve 3-byte compact HSV packing formülünü (`packed = (hue << 7) | sat`) çözdük.
-5. **Standalone Live Doğrulama** — Vendor app'i kapatıp tek başına Swift CoreBluetooth ile `E5 03`, `E5 02` ve `E0 01` göndererek şeridi doğrudan kontrol ettik.
-6. **Closed-Loop BLE V-Sync & Yaldır** — `30 ms` blind timer'da ölçülen `%60` packet drop'ı, her `16 EA 81` ACK notification'ını bekleyen **BLE V-Sync** (`%0` drop, ~12–16 FPS) ve 75B zero-alloc encoder ile çözdük; üstüne live physics, 1D LED arcade, telemetri, localhost REST API ve iPhone uygulamasını kurduk.
-
-Tüm raw log kesitleri, bölüm başı Türkçe terim sözlükleri, çalıştırılabilir scanner kodu, byte map'ler ve mimari diyagramlar için tam rehbere bakın: **[docs/REVERSE_ENGINEERING_GUIDE.md](docs/REVERSE_ENGINEERING_GUIDE.md)** ([English](docs/REVERSE_ENGINEERING_GUIDE.en.md)).
-
-### Herhangi Bir BLE Cihaz İçin Genel Rehber & Yapay Zeka Skill'i (`ble-protocol-decoder`)
-
-Aynı metodolojiyi yalnızca LED şeritler için değil; **akıllı terazi, termometre, masa motoru, klavye, kulaklık veya herhangi bir BLE cihazın** gelen/giden (`TX`/`RX`) verilerini yakalayıp çözmek için bağımsız rehber ve hazır **AI Agent Skill** olarak da paketledik:
-
-- **Genel BLE Yakalama & Çözümleme Rehberi**: **[docs/BLE_SNIFFING_PLAYBOOK.md](docs/BLE_SNIFFING_PLAYBOOK.md)** ([English](docs/BLE_SNIFFING_PLAYBOOK.en.md)) — Single-central kilidi, CoreBluetooth / `bleak` tarama, GATT & MTU tespiti, 4 evrensel yakalama yöntemi (`open --stderr`, PacketLogger, Android `btsnoop_hci.log` + Wireshark, nRF52840), differential hex diff, replay doğrulama ve BLE V-Sync.
-- **Hazır AI Skill Paketi**: **[`.agents/skills/ble-protocol-decoder/SKILL.md`](.agents/skills/ble-protocol-decoder/SKILL.md)**
-  - Antigravity / Codex çalışma alanında `.agents/skills/` altından otomatik algılanır.
-  - Dahili CLI araçları: macOS CoreBluetooth tarayıcı/GATT inceleyici ([`ble_scan.swift`](.agents/skills/ble-protocol-decoder/scripts/ble_scan.swift)) ve otomatik hex diff / sequence / length / checksum analizörü ([`ble_hex_diff.py`](.agents/skills/ble-protocol-decoder/scripts/ble_hex_diff.py)).
-  - Tüm projelerde global kullanmak için:
-    ```bash
-    # Antigravity / Codex global
-    cp -R .agents/skills/ble-protocol-decoder ~/.gemini/config/skills/
-    # Claude Code global
-    cp -R .agents/skills/ble-protocol-decoder ~/.claude/skills/
-    ```
 
 ---
 
@@ -253,10 +245,10 @@ yaldir-led-controller/
 ├── scripts/
 │   ├── generate_icon.swift           # macOS .icns, logo PNG ve tam-kare iOS ikonu üretici
 │   ├── generate_ios_project.py       # Deterministik Yaldir-iOS.xcodeproj üretici
-│   ├── deploy_ios.sh                 # Eşleşmiş iPhone'a derleme, imzalama ve kurulum betiği
+│   ├── deploy_ios.sh                 # Eşleşmiş iOS cihazına derleme, imzalama ve kurulum betiği
 │   └── package_release.sh            # Universal DMG, ZIP ve SHA256SUMS paketleyici
 ├── Yaldir-iOS.xcodeproj/             # Ortak çekirdeği kullanan native iOS 16+ Xcode projesi
-├── iOS/                              # Dokunmatik iPhone arayüzü, CoreMotion jiroskop/salla ve haptik
+├── iOS/                              # Dokunmatik iOS arayüzü, CoreMotion jiroskop/salla ve haptik
 └── Sources/Yaldir/                   # Ortak protokol, BLE V-Sync, motorlar ve macOS SwiftUI stüdyosu
 ```
 

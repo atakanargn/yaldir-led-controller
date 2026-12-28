@@ -14,9 +14,9 @@ All notable changes to **yaldir-led-controller** are documented here.
 - **Kapalı Döngü BLE V-Sync Canlı Fizik & Bounce Motoru**: Elastic Bounce, Yerçekimi Bounce, Parçacık Çarpışması, Canlı Şömine, Matrix Yağmuru, Plazma Dalgası, Kalp Atışı, Şimşek Fırtınası ve Çakar.
 - **1D LED Oyun Merkezi**: LED Pong (1P & 2P), Refleks Avcısı, Halat Çekme (Bot / 2P) ve Simon Renk Hafızası.
 - **Akıllı Mac & Ortam Modları**: Canlı CPU termal barı, pil göstergesi, 20 LED ortam saati, 4-7-8 nefes rehberi, sirkadiyen gün ışığı ve Mors kodu feneri.
-- **Çift Kaynaklı Müzik Senkronu & Odak Rutinleri**: Mac/iPhone mikrofon canlı VU metre (`AVAudioEngine`) + kontrolcü mikrofonu (`E1 05`), fiziksel Pomodoro ilerleme şeridi, Uyku Sönümü, Gün Doğumu ve Kayıtlı Sahneler.
+- **Çift Kaynaklı Müzik Senkronu & Odak Rutinleri**: macOS/iOS mikrofon canlı VU metre (`AVAudioEngine`) + kontrolcü mikrofonu (`E1 05`), fiziksel Pomodoro ilerleme şeridi, Uyku Sönümü, Gün Doğumu ve Kayıtlı Sahneler.
 - **Yerel Otomasyon API (`127.0.0.1:55770`)**: Shortcuts, Raycast ve CI/CD bildirim flaşları için yerel HTTP REST sunucu.
-- **iPhone / iOS Uygulaması (`Yaldir-iOS.xcodeproj`)**: CoreMotion Jiroskop Eğim Topu, Salla-Değiştir, Taptic haptik ve 2 oyunculu dokunmatik arcade.
+- **iOS Uygulaması (`Yaldir-iOS.xcodeproj`)**: CoreMotion Jiroskop Eğim Topu, Salla-Değiştir, Taptic haptik ve 2 oyunculu dokunmatik arcade.
 - **Marka, Dil & Paketleme**: Örgülü 8 köşeli Selçuklu yıldızı logosu, varsayılan **Türkçe (`TR`)** + canlı **İngilizce (`EN`)** dil desteği, Universal (`arm64 + x86_64`) `.dmg`, `.zip` ve `SHA256SUMS.txt` paketleri.
 
 ---
@@ -28,7 +28,7 @@ All notable changes to **yaldir-led-controller** are documented here.
 - **Closed-Loop BLE V-Sync Live FX Engine**: Elastic Bounce, Gravity Bounce, Particle Collider, Procedural Fire, Matrix Rain, Aurora Plasma, Heartbeat, Lightning Storm, and Dual Strobe.
 - **Playable 1D LED Arcade**: LED Pong (1P/2P), Reflex Hunter, Tug of War (Bot/2P), and Simon Color Memory.
 - **Smart Mac & Ambient Modes**: Live CPU thermal bar, battery gauge, ambient LED clock, 4-7-8 guided breathing coach, circadian solar sync, and Morse code beacon.
-- **Dual-Source Music Sync & Focus Routines**: Mac/iPhone microphone live VU visualizer (`AVAudioEngine`) + hardware mic (`E1 05`), physical Pomodoro strip, Sleep Fade-Out, Sunrise Wake, and Saved Scenes.
+- **Dual-Source Music Sync & Focus Routines**: macOS/iOS microphone live VU visualizer (`AVAudioEngine`) + hardware mic (`E1 05`), physical Pomodoro strip, Sleep Fade-Out, Sunrise Wake, and Saved Scenes.
 - **Loopback HTTP REST API (`127.0.0.1:55770`)**: Local automation endpoints for Apple Shortcuts, Raycast, and CI/CD alert flashes.
-- **iPhone / iOS Companion App (`Yaldir-iOS.xcodeproj`)**: CoreMotion Gyro Tilt Ball, Shake trigger, Taptic haptics, and 2P split-thumb arcade.
+- **iOS Companion App (`Yaldir-iOS.xcodeproj`)**: CoreMotion Gyro Tilt Ball, Shake trigger, Taptic haptics, and 2P split-thumb arcade.
 - **Brand, i18n & Release Packaging**: Interwoven Turkic 8-point Seljuk star emblem, Turkish-primary (`TR`) with live English (`EN`) switcher, and Universal (`arm64 + x86_64`) `.dmg`, `.zip`, and `SHA256SUMS.txt` artifacts.

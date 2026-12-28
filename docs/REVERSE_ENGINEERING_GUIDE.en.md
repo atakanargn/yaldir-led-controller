@@ -29,7 +29,8 @@ Most affordable addressable BLE RGB LED strips (Zengge / SurpLife / Magic Home e
 - There are no keyboard shortcuts, Menu Bar quick controls, localhost REST automation, Mac CPU/battery telemetry, Pomodoro light bars, or real-time LED games.
 - Newer `Product 0x004C` strips use an undocumented command family, so existing open-source tools do not move the LEDs.
 
-### The Goal
+### The Goal (Core Purpose: Learning BLE Packet Decoding Hands-On)
+The primary motivation behind this project is **learning and documenting how to inspect, capture, and decode an undocumented BLE protocol from first principles**—the macOS/iOS studio and 1D LED arcade are the working proof-of-concept built on that knowledge:
 1. Inspect the controller's BLE advertising payload and GATT table.
 2. Capture and verify the exact wire bytes for Power, Solid Color, Per-Segment Color, Hardware Animation, and Hardware Mic modes.
 3. Bypass the vendor app completely and build zero-dependency native **macOS** and **iOS** apps (**Yaldır**) directly on Apple `CoreBluetooth`.
@@ -291,7 +292,7 @@ Every physical transition happened instantaneously. The vendor app was no longer
 
 Decoding `E5` unlocked two distinct modes of operation:
 1. **On-Controller Engine (`E5 02`)**: Smooth **60 FPS** 100-pixel animations and hardware Bounce (`dir=05`) rendered locally on the LED microcontroller.
-2. **20x1 Live Framebuffer (`E5 03`)**: Because a full 20-zone frame is only `75 bytes` (`<= 182 B` MTU), it fits in a single unsegmented write—turning the room's LED strip into a real-time 20-pixel display driven by Mac or iPhone.
+2. **20x1 Live Framebuffer (`E5 03`)**: Because a full 20-zone frame is only `75 bytes` (`<= 182 B` MTU), it fits in a single unsegmented write—turning the room's LED strip into a real-time 20-pixel display driven by macOS or iOS devices.
 
 ### Solving Real-Time Latency: Why Blind Timers Lagged
 Our first live physics and arcade prototype pushed `E5 03` on a blind fixed timer (`30–70 ms`), causing visible stutter and input lag. Running a controlled hardware throughput benchmark pinpointed the root cause:

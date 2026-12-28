@@ -46,10 +46,11 @@ Piyasadaki pek çok uygun fiyatlı adreslenebilir RGB LED şerit (Zengge / SurpL
 - Klavye kısayolu, Menu Bar hızlı kontrolü, localhost REST API, Pomodoro barı, Mac CPU/battery telemetrisi veya özel 1D LED oyun/efektleri eklenemez.
 - Yeni nesil `Product ID 0x004C` cihazların kullandığı komut ailesi açık kaynak dokümanlarda yer almadığı için doğrudan BLE komutu gönderilemez.
 
-### Hedef
+### Hedef (Asıl Amaç: BLE Protokol Çözümlemeyi Öğrenmek)
+Bu projenin temel motivasyonu yalnızca yeni bir LED uygulaması yapmak değil; **belgelenmemiş bir BLE cihazının gelen/giden paketlerini yakalama, bit seviyesinde çözümleme ve sıfırdan kendi bağımsız kontrolcüsünü geliştirme sürecini uygulamalı olarak öğrenmektir**:
 1. Fiziksel LED controller'ın BLE advertising payload'ını ve GATT yapısını çıkarmak.
 2. Power, solid color, per-segment color, hardware animation ve hardware mic komutlarının **exact wire byte** yapısını yakalayıp doğrulamak.
-3. Vendor app'i tamamen aradan çıkarıp doğrudan Apple `CoreBluetooth` üzerinde çalışan, zero-dependency, ultra hafif native **macOS** ve **iOS** uygulamaları (**Yaldır**) inşa etmek.
+3. Vendor app'i tamamen aradan çıkarıp doğrudan Apple `CoreBluetooth` üzerinde çalışan, zero-dependency, ultra hafif native **macOS** ve **iOS** uygulamalarını (**Yaldır**) bu öğrenmenin somut çıktısı olarak inşa etmek.
 
 ```mermaid
 flowchart LR
@@ -70,7 +71,7 @@ flowchart LR
 | Terim | Türkçe Karşılığı ve Kısa Açıklama |
 | --- | --- |
 | **Advertising** | Reklam yayını; bağlanılmamış BLE cihazının etrafa kimliğini ("ben buradayım") belirli aralıklarla duyurması. |
-| **Central / Peripheral** | Yöneten taraf (Mac/iPhone = Central) ve yönetilen çevre birimi (LED kontrolcüsü = Peripheral). |
+| **Central / Peripheral** | Yöneten taraf (macOS/iOS cihaz = Central) ve yönetilen çevre birimi (LED kontrolcüsü = Peripheral). |
 | **Single-Central Lock** | Tek bağlantı kilidi; aynı anda yalnızca 1 cihaz bağlanabilir, ikinci cihaz taramada kontrolcüyü göremez. |
 | **Scan / Dump** | Çevredeki BLE cihazlarını tarama / ham veriyi ekrana veya dosyaya dökme. |
 | **RSSI** | Alınan sinyal gücü göstergesi (dBm cinsinden; `-42` çok yakın, `-85` uzak). |
@@ -83,7 +84,7 @@ flowchart LR
 
 ### Kritik Ön Koşul: Single-Central BLE Kilidi
 LED şeridine güç verdiğinizde Bluetooth controller advertising yayınına başlar. Ancak bu controller'lar aynı anda **yalnızca tek bir BLE central** bağlantısı kabul eder:
-- Telefonunuzda veya Mac'te vendor app (veya başka bir BLE client) bağlıysa cihaz advertising yapmayı keser ve scan sonuçlarında görünmez.
+- Mobil cihazınızda veya Mac'te vendor app (veya başka bir BLE client) bağlıysa cihaz advertising yapmayı keser ve scan sonuçlarında görünmez.
 - Bu yüzden keşif öncesinde vendor app'i tamamen kapattık.
 
 ### Minimal CoreBluetooth Scanner ile Cihazı Bulma
@@ -433,7 +434,7 @@ Fiziksel şerit her pakette anında tepki verdi. Vendor app bağımlılığı ta
 
 `E5` protokolünü çözdükten sonra elimizde iki farklı kullanım modeli vardı:
 1. **On-Controller Hardware Engine (`E5 02`)**: Controller'ın kendi MCU'sunda **60 FPS** çalışan 100-pixel sahneler ve native Bounce (`dir=05`).
-2. **20x1 Live Framebuffer (`E5 03`)**: Tam 20 segment yalnızca `75 byte` olduğu için (`<= 182 B` MTU) segmentation gerektirmiyor — odadaki LED şeridi Mac veya iPhone tarafından gerçek zamanlı sürülebilen **20 piksellik bir display** gibi kullanılabiliyor.
+2. **20x1 Live Framebuffer (`E5 03`)**: Tam 20 segment yalnızca `75 byte` olduğu için (`<= 182 B` MTU) segmentation gerektirmiyor — odadaki LED şeridi macOS veya iOS cihaz tarafından gerçek zamanlı sürülebilen **20 piksellik bir display** gibi kullanılabiliyor.
 
 ### Mühendislik Sorunu: Live FX ve Oyunlarda Latency Neden Oluştu?
 İlk live physics ve arcade denemesinde fixed/blind timer (`30–70 ms`) ile sürekli `E5 03` basınca gözle görülür takılma ve input lag oluştu. Controller üzerinde doğrudan throughput benchmark'ı çalıştırıp darboğazı milisaniye bazında ölçtük:
