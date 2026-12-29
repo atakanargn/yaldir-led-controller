@@ -12,9 +12,12 @@
 [![Swift](https://img.shields.io/badge/Swift-5.10%2B-F05138?style=flat-square&logo=swift&logoColor=white)](https://swift.org/)
 [![Protocol](https://img.shields.io/badge/BLE-Zengge%20E5%20%2F%20Product%200x004C-0082FC?style=flat-square&logo=bluetooth&logoColor=white)](#zengge-e5-ble-protocol)
 [![Release](https://img.shields.io/badge/release-v1.0.0-18D4E8?style=flat-square)](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0)
+[![Built With](https://img.shields.io/badge/Google%20Antigravity-Gemini%20Neon%20%C2%B7%20~1.5h%20active-8E75B2?style=flat-square)](https://antigravity.google/)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
 This project was created primarily to **learn and document how to observe, capture, and decode an undocumented Bluetooth Low Energy (BLE) `TX`/`RX` wire protocol from scratch without decrypting or disassembling vendor binaries**. The native macOS & iOS apps, closed-loop BLE V-Sync physics engine, 1D LED arcade, and localhost REST API serve as a working proof-of-concept built on top of the decoded protocol.
+
+> **Build Note:** Developed end-to-end in **~1.5 hours of active build time** (`1h 31m` active agent/engineering time excluding idle waits, across `41` commits) using **Google Antigravity** with the **Gemini Neon** model — covering BLE protocol discovery, live packet capture, macOS & iOS apps, BLE V-Sync, Universal DMG release, bilingual guides, AI Skill, and screenshots.
 
 [Download v1.0.0 macOS Universal (.dmg)](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0) · [Zengge Protocol Guide](docs/REVERSE_ENGINEERING_GUIDE.en.md) · [Universal BLE Playbook & AI Skill](docs/BLE_SNIFFING_PLAYBOOK.en.md)
 

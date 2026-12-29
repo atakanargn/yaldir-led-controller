@@ -12,9 +12,12 @@
 [![Swift](https://img.shields.io/badge/Swift-5.10%2B-F05138?style=flat-square&logo=swift&logoColor=white)](https://swift.org/)
 [![Protokol](https://img.shields.io/badge/BLE-Zengge%20E5%20%2F%20Product%200x004C-0082FC?style=flat-square&logo=bluetooth&logoColor=white)](#zengge-e5-ble-protokolü)
 [![Sürüm](https://img.shields.io/badge/sürüm-v1.0.0-18D4E8?style=flat-square)](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0)
+[![Built With](https://img.shields.io/badge/Google%20Antigravity-Gemini%20Neon%20%C2%B7%20~1.5h%20aktif-8E75B2?style=flat-square)](https://antigravity.google/)
 [![Lisans](https://img.shields.io/badge/lisans-MIT-green?style=flat-square)](LICENSE)
 
 Bu proje, yalnızca bir LED kontrol uygulaması geliştirmek için değil; **belgelenmemiş bir Bluetooth Low Energy (BLE) cihazının gelen/giden (`TX`/`RX`) veri paketlerini binary kırmadan yakalamayı, protokolünü sıfırdan çözmeyi ve doğrudan `CoreBluetooth` ile kendi istemcisini yazmayı uygulamalı olarak öğrenmek** amacıyla oluşturuldu. Üretici uygulamalarına veya bulut hesaplarına bağlı kalmadan çalışan macOS ve iOS uygulamaları, canlı 20 bölge fizik motoru, 1D LED oyunları ve yerel REST API bu öğrenme sürecinin somut birer çıktısıdır.
+
+> **Geliştirme Notu:** Bu proje **Google Antigravity** üzerinde **Gemini Neon** modeli ile aradaki beklemeler hariç **~1.5 saat aktif çalışma** süresinde (`1 sa 31 dk` aktif geliştirme / `41` commit — protokol keşfi, paket yakalama, macOS & iOS uygulamaları, BLE V-Sync, Universal DMG Release, TR/EN rehberler, AI Skill ve ekran görüntüleri dahil) geliştirildi.
 
 [v1.0.0 macOS Universal (.dmg) İndir](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0) · [Zengge Protokol Rehberi](docs/REVERSE_ENGINEERING_GUIDE.md) · [Genel BLE Çözümleme & AI Skill](docs/BLE_SNIFFING_PLAYBOOK.md)
 
