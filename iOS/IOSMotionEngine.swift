@@ -25,7 +25,11 @@ final class IOSMotionEngine: ObservableObject {
     @Published var tiltScore: Int = 0
     @Published var tiltBrightness: Double = 95
     @Published var tiltAngleNormalized: Double = 0.0 // -1...1
-    @Published var stripBuffer: [HSVColor] = Array(repeating: .off, count: 20)
+    let frame = StripFrame()
+    private(set) var stripBuffer: [HSVColor] {
+        get { frame.colors }
+        set { frame.colors = newValue }
+    }
 
     @Published var shakeEnabled: Bool = false {
         didSet { updateMotionSensorState() }
@@ -36,7 +40,6 @@ final class IOSMotionEngine: ObservableObject {
     private weak var ble: BLEManager?
     private weak var liveFX: LiveEffectsEngine?
     private let motionManager = CMMotionManager()
-    private var fallbackTimer: Timer?
     private var cancellables = Set<AnyCancellable>()
     private let ownerID = "ios_tilt_motion"
     private let segmentCount = 20
@@ -75,22 +78,10 @@ final class IOSMotionEngine: ObservableObject {
         updateMotionSensorState()
         IOSHaptics.medium()
 
-        fallbackTimer?.invalidate()
-        fallbackTimer = nil
 
-        if let ble, ble.status.isConnected {
-            ble.onLiveFrameAcknowledged = { [weak self] in
-                guard let self, self.isTiltRunning else { return }
-                self.stepTiltAndTransmit()
-            }
-            stepTiltAndTransmit()
-        } else {
-            fallbackTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 16.0, repeats: true) { [weak self] _ in
-                Task { @MainActor in
-                    self?.stepTiltAndTransmit()
-                }
-            }
-            stepTiltAndTransmit()
+        ble?.startFrameLoop { [weak self] in
+            guard let self, self.isTiltRunning else { return }
+            self.stepTiltAndTransmit()
         }
     }
 
@@ -102,11 +93,8 @@ final class IOSMotionEngine: ObservableObject {
     }
 
     private func stopTiltSilently() {
-        fallbackTimer?.invalidate()
-        fallbackTimer = nil
         if isTiltRunning {
-            ble?.onLiveFrameAcknowledged = nil
-            ble?.resetLiveStreamState()
+            ble?.stopFrameLoop()
         }
         isTiltRunning = false
         updateMotionSensorState()

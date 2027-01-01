@@ -77,7 +77,7 @@ struct GamesView: View {
                 }
 
                 VStack(spacing: 8) {
-                    LiveStripBar(colors: games.stripBuffer, height: 42)
+                    LiveStripView(frame: games.frame, height: 42)
 
                     HStack {
                         Text(leftZoneCaption)

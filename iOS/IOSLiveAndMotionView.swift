@@ -62,7 +62,11 @@ struct IOSLiveAndMotionView: View {
                     .buttonStyle(.plain)
                 }
 
-                LiveStripBar(colors: fx.isRunning ? fx.frameBuffer : ble.liveStripPreview, height: 26)
+                if fx.isRunning {
+                    LiveStripView(frame: fx.frame, height: 26)
+                } else {
+                    LiveStripBar(colors: ble.liveStripPreview, height: 26)
+                }
 
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     ForEach(LiveEffectKind.allCases) { eff in
@@ -186,7 +190,7 @@ struct IOSLiveAndMotionView: View {
                         Spacer()
                     }
 
-                    LiveStripBar(colors: motion.stripBuffer, height: 34)
+                    LiveStripView(frame: motion.frame, height: 34)
 
                     // Tilt indicator bar
                     GeometryReader { geo in

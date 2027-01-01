@@ -61,7 +61,7 @@ struct IOSGamesView: View {
 
             // Live LED strip mirror
             VStack(spacing: 8) {
-                LiveStripBar(colors: games.stripBuffer, height: 38)
+                LiveStripView(frame: games.frame, height: 38)
                 Text(games.statusBanner)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)

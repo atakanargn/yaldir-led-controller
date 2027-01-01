@@ -47,7 +47,11 @@ struct LiveFXView: View {
                     .buttonStyle(.plain)
                 }
 
-                LiveStripBar(colors: fx.isRunning ? fx.frameBuffer : ble.liveStripPreview, height: 22)
+                if fx.isRunning {
+                    LiveStripView(frame: fx.frame, height: 22)
+                } else {
+                    LiveStripBar(colors: ble.liveStripPreview, height: 22)
+                }
             }
             .padding(.horizontal, 22)
             .padding(.top, 14)

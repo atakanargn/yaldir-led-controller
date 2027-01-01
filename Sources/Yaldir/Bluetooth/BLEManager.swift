@@ -1,6 +1,9 @@
 import Foundation
 import CoreBluetooth
 import Combine
+#if os(macOS)
+import AppKit
+#endif
 
 @MainActor
 final class BLEManager: NSObject, ObservableObject {
@@ -30,7 +33,11 @@ final class BLEManager: NSObject, ObservableObject {
 
     // MARK: - Published State
 
-    @Published var status: ConnectionStatus = .idle
+    @Published var status: ConnectionStatus = .idle {
+        didSet {
+            if status.isConnected != oldValue.isConnected { connectionChanged() }
+        }
+    }
     @Published var discoveredDevices: [DiscoveredLEDDevice] = []
     @Published var deviceState = LEDDeviceState()
     @Published var negotiatedMTU: Int = 20
@@ -65,8 +72,10 @@ final class BLEManager: NSObject, ObservableObject {
     /// Broadcasts owner ID whenever a mode claims exclusive control so competing streaming loops stop cleanly.
     let modeClaimSubject = PassthroughSubject<String, Never>()
 
-    /// Closed-loop BLE V-Sync callback: fires as soon as the controller finishes processing the previous live frame.
-    var onLiveFrameAcknowledged: (() -> Void)?
+    /// Step of the engine that currently streams. Runs on every hardware ACK while connected and on a preview timer otherwise.
+    private(set) var frameStep: (() -> Void)?
+    private var previewTimer: Timer?
+    var isPreviewTimerRunning: Bool { previewTimer != nil }
 
     // MARK: - Private BLE Properties
 
@@ -80,7 +89,10 @@ final class BLEManager: NSObject, ObservableObject {
     private var isManualDisconnect = false
     private var reconnectWorkItem: DispatchWorkItem?
     private var reconnectDelay: TimeInterval = 1.5
+    private var scanTimeoutWorkItem: DispatchWorkItem?
+    private var rescanDelay: TimeInterval = 15
     private var rssiTimer: Timer?
+    private var cancellables = Set<AnyCancellable>()
     private var isLiveFrameInFlight = false
     private var liveWatchdogWorkItem: DispatchWorkItem?
 
@@ -91,16 +103,77 @@ final class BLEManager: NSObject, ObservableObject {
     private let throttleInterval: TimeInterval = 0.085
 
     private let lastDeviceKey = "Yaldir.LastConnectedPeripheralUUID"
-    private let defaultKnownUUID = "EB4C920D-F7BE-C254-3042-DDF40383FB8C"
 
     private let serviceUUID = CBUUID(string: ZenggeProtocol.serviceUUID)
     private let writeUUID = CBUUID(string: ZenggeProtocol.writeCharUUID)
     private let notifyUUID = CBUUID(string: ZenggeProtocol.notifyCharUUID)
     private let serviceDataUUID = CBUUID(string: ZenggeProtocol.serviceDataUUID)
 
-    override init() {
+    override convenience init() {
+        self.init(usesBluetooth: true)
+    }
+
+    /// Tests pass `false` to avoid touching the Bluetooth permission.
+    init(usesBluetooth: Bool) {
         super.init()
-        centralManager = CBCentralManager(delegate: self, queue: nil)
+        if usesBluetooth {
+            centralManager = CBCentralManager(delegate: self, queue: nil)
+        }
+        #if os(macOS)
+        NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)
+            .merge(with: NotificationCenter.default.publisher(for: NSWindow.willCloseNotification))
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.updatePreviewTimer() }
+            .store(in: &cancellables)
+        #endif
+    }
+
+    // MARK: - Live Frame Loop
+
+    func startFrameLoop(_ step: @escaping () -> Void) {
+        frameStep = step
+        resetLiveStreamState()
+        updatePreviewTimer()
+        step()
+    }
+
+    func stopFrameLoop() {
+        frameStep = nil
+        resetLiveStreamState()
+        updatePreviewTimer()
+    }
+
+    private func connectionChanged() {
+        resetLiveStreamState()
+        updatePreviewTimer()
+        if status.isConnected {
+            rescanDelay = 15
+            // Restarts the ACK-paced loop of an effect that was running before the link dropped.
+            frameStep?()
+        }
+    }
+
+    /// The preview timer only runs while an effect is active, no strip is connected, and a window can show it.
+    private func updatePreviewTimer() {
+        guard frameStep != nil, !status.isConnected, isPreviewVisible else {
+            previewTimer?.invalidate()
+            previewTimer = nil
+            return
+        }
+        guard previewTimer == nil else { return }
+        let timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 16.0, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.frameStep?() }
+        }
+        timer.tolerance = 0.01
+        previewTimer = timer
+    }
+
+    private var isPreviewVisible: Bool {
+        #if os(macOS)
+        return NSApplication.shared.windows.contains { $0.canBecomeMain && $0.occlusionState.contains(.visible) }
+        #else
+        return true
+        #endif
     }
 
     func claimExclusiveControl(owner: String, mode: LEDOperatingMode) {
@@ -122,13 +195,40 @@ final class BLEManager: NSObject, ObservableObject {
         if !status.isConnected {
             status = .scanning
         }
+        beginTimedScan(seconds: 15)
+    }
+
+    /// Scans for a limited time. Without a connection the next attempt follows after a growing pause (15 s up to 60 s).
+    private func beginTimedScan(seconds: TimeInterval) {
+        scanTimeoutWorkItem?.cancel()
         centralManager.scanForPeripherals(
             withServices: nil,
-            options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
+            options: [CBCentralManagerScanOptionAllowDuplicatesKey: false]
         )
+        let item = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            let wasSearching = self.status == .scanning
+            self.stopScanning()
+            if wasSearching { self.scheduleRescan() }
+        }
+        scanTimeoutWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: item)
+    }
+
+    private func scheduleRescan() {
+        guard !isManualDisconnect else { return }
+        reconnectWorkItem?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            self?.startScanning()
+        }
+        reconnectWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + rescanDelay, execute: item)
+        rescanDelay = min(60, rescanDelay * 2)
     }
 
     func stopScanning() {
+        scanTimeoutWorkItem?.cancel()
+        scanTimeoutWorkItem = nil
         centralManager.stopScan()
         if case .scanning = status {
             status = .idle
@@ -137,20 +237,12 @@ final class BLEManager: NSObject, ObservableObject {
 
     func connectToSavedOrScan() {
         guard centralManager.state == .poweredOn else { return }
-        #if os(macOS)
-        let savedStr: String? = UserDefaults.standard.string(forKey: lastDeviceKey) ?? defaultKnownUUID
-        #else
-        let savedStr: String? = UserDefaults.standard.string(forKey: lastDeviceKey)
-        #endif
-        if let savedStr, let savedUUID = UUID(uuidString: savedStr) {
+        if let savedStr = UserDefaults.standard.string(forKey: lastDeviceKey), let savedUUID = UUID(uuidString: savedStr) {
             let known = centralManager.retrievePeripherals(withIdentifiers: [savedUUID])
             if let peripheral = known.first {
                 peripheralsByID[peripheral.identifier] = peripheral
                 connect(peripheral: peripheral)
-                centralManager.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [weak self] in
-                    self?.centralManager.stopScan()
-                }
+                beginTimedScan(seconds: 3.5)
                 return
             }
         }
@@ -168,6 +260,7 @@ final class BLEManager: NSObject, ObservableObject {
     private func connect(peripheral: CBPeripheral) {
         reconnectWorkItem?.cancel()
         isManualDisconnect = false
+        scanTimeoutWorkItem?.cancel()
         centralManager.stopScan()
 
         if let existing = connectedPeripheral, existing.identifier != peripheral.identifier {
@@ -185,6 +278,8 @@ final class BLEManager: NSObject, ObservableObject {
         isManualDisconnect = true
         modeClaimSubject.send("disconnect")
         reconnectWorkItem?.cancel()
+        scanTimeoutWorkItem?.cancel()
+        centralManager.stopScan()
         stopRSSITimer()
         if let p = connectedPeripheral {
             centralManager.cancelPeripheralConnection(p)
@@ -265,7 +360,7 @@ final class BLEManager: NSObject, ObservableObject {
             let watchdog = DispatchWorkItem { [weak self] in
                 guard let self, self.isLiveFrameInFlight else { return }
                 self.isLiveFrameInFlight = false
-                self.onLiveFrameAcknowledged?()
+                self.frameStep?()
             }
             liveWatchdogWorkItem = watchdog
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.16, execute: watchdog)
@@ -682,7 +777,7 @@ extension BLEManager: CBCentralManagerDelegate {
             }
 
             if !status.isConnected, case .scanning = status {
-                let savedStr = UserDefaults.standard.string(forKey: lastDeviceKey) ?? defaultKnownUUID
+                let savedStr = UserDefaults.standard.string(forKey: lastDeviceKey)
                 if peripheral.identifier.uuidString == savedStr || parsedInfo?.productId == 0x004C || (name?.hasPrefix("JACK") == true) {
                     if let mac = parsedInfo?.macAddress {
                         connectedMAC = mac
@@ -770,7 +865,7 @@ extension BLEManager: CBPeripheralDelegate {
                 isLiveFrameInFlight = false
                 liveWatchdogWorkItem?.cancel()
                 liveWatchdogWorkItem = nil
-                onLiveFrameAcknowledged?()
+                frameStep?()
             }
 
             if let state = ZenggeProtocol.parseEA81State(parsed.payload) {

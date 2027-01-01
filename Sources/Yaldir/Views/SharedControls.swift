@@ -110,6 +110,26 @@ struct GradientSlider: View {
     }
 }
 
+/// Strip preview that observes only its own frame.
+struct LiveStripView: View {
+    @ObservedObject var frame: StripFrame
+    var height: CGFloat = 20
+
+    var body: some View {
+        LiveStripBar(colors: frame.colors, height: height)
+    }
+}
+
+/// Status text that changes with the live frame.
+struct LiveReadoutText: View {
+    @ObservedObject var frame: StripFrame
+    var placeholder: String = " "
+
+    var body: some View {
+        Text(frame.readout.isEmpty ? placeholder : frame.readout)
+    }
+}
+
 /// Ultra-lightweight single-pass GPU Canvas 20-LED strip visualizer (zero SwiftUI view diffing).
 struct LiveStripBar: View {
     let colors: [HSVColor]

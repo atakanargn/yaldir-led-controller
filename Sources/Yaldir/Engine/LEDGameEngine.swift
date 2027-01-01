@@ -64,7 +64,11 @@ final class LEDGameEngine: ObservableObject {
     @Published var highScore: Int = 0
     @Published var tugBotEnabled: Bool = true
     @Published var brightness: Double = 95
-    @Published var stripBuffer: [HSVColor] = Array(repeating: .off, count: 20)
+    let frame = StripFrame()
+    private(set) var stripBuffer: [HSVColor] {
+        get { frame.colors }
+        set { frame.colors = newValue }
+    }
     @Published var measuredFPS: Int = 0
     @Published var memoryShowingSequence: Bool = false
     @Published var memoryActivePad: Int? = nil
@@ -75,7 +79,6 @@ final class LEDGameEngine: ObservableObject {
     var onFeedback: ((GameFeedback) -> Void)?
 
     private weak var ble: BLEManager?
-    private var fallbackTimer: Timer?
     private var cancellables = Set<AnyCancellable>()
     private let ownerID = "led_game"
     private let segmentCount = 20
@@ -199,22 +202,10 @@ final class LEDGameEngine: ObservableObject {
             beginMemoryPlayback()
         }
 
-        fallbackTimer?.invalidate()
-        fallbackTimer = nil
 
-        if let ble, ble.status.isConnected {
-            ble.onLiveFrameAcknowledged = { [weak self] in
-                guard let self, self.phase != .ready else { return }
-                self.stepAndTransmit()
-            }
-            stepAndTransmit()
-        } else {
-            fallbackTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 16.0, repeats: true) { [weak self] _ in
-                Task { @MainActor in
-                    self?.stepAndTransmit()
-                }
-            }
-            stepAndTransmit()
+        ble?.startFrameLoop { [weak self] in
+            guard let self, self.phase != .ready else { return }
+            self.stepAndTransmit()
         }
     }
 
@@ -231,10 +222,7 @@ final class LEDGameEngine: ObservableObject {
     }
 
     private func stopSilently() {
-        fallbackTimer?.invalidate()
-        fallbackTimer = nil
-        ble?.onLiveFrameAcknowledged = nil
-        ble?.resetLiveStreamState()
+        ble?.stopFrameLoop()
         measuredFPS = 0
     }
 

@@ -37,13 +37,15 @@ final class MacAudioReactiveEngine: ObservableObject {
     @Published var style: MacAudioVisualizerStyle = .centerBass
     @Published var sensitivity: Double = 72 // 10...100
     @Published var brightness: Double = 95  // 10...100
-    @Published var levelNormalized: Double = 0.0
-    @Published var stripBuffer: [HSVColor] = Array(repeating: .off, count: 20)
+    let frame = StripFrame()
+    private(set) var stripBuffer: [HSVColor] {
+        get { frame.colors }
+        set { frame.colors = newValue }
+    }
     @Published var permissionError: String? = nil
 
     private weak var ble: BLEManager?
     private var audioEngine: AVAudioEngine?
-    private var fallbackTimer: Timer?
     private var cancellables = Set<AnyCancellable>()
     private let ownerID = "mac_audio_mic"
     private let segmentCount = 20
@@ -126,19 +128,15 @@ final class MacAudioReactiveEngine: ObservableObject {
     }
 
     private func stopSilently() {
-        fallbackTimer?.invalidate()
-        fallbackTimer = nil
         if let engine = audioEngine {
             engine.inputNode.removeTap(onBus: 0)
             engine.stop()
             audioEngine = nil
         }
         if isRunning {
-            ble?.onLiveFrameAcknowledged = nil
-            ble?.resetLiveStreamState()
+            ble?.stopFrameLoop()
         }
         isRunning = false
-        levelNormalized = 0
     }
 
     private func beginAudioCapture() {
@@ -185,19 +183,9 @@ final class MacAudioReactiveEngine: ObservableObject {
             smoothedLevel = 0
             peakHoldPos = 0
 
-            if let ble, ble.status.isConnected {
-                ble.onLiveFrameAcknowledged = { [weak self] in
-                    guard let self, self.isRunning else { return }
-                    self.stepAndTransmit()
-                }
-                stepAndTransmit()
-            } else {
-                fallbackTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 16.0, repeats: true) { [weak self] _ in
-                    Task { @MainActor in
-                        self?.stepAndTransmit()
-                    }
-                }
-                stepAndTransmit()
+            ble?.startFrameLoop { [weak self] in
+                guard let self, self.isRunning else { return }
+                self.stepAndTransmit()
             }
         } catch {
             permissionError = error.localizedDescription
@@ -224,7 +212,6 @@ final class MacAudioReactiveEngine: ObservableObject {
         } else {
             smoothedLevel = max(0, smoothedLevel - dt * 2.1)
         }
-        levelNormalized = smoothedLevel
 
         if smoothedLevel > 0.55 {
             hueShift = (hueShift + dt * 110.0).truncatingRemainder(dividingBy: 360)

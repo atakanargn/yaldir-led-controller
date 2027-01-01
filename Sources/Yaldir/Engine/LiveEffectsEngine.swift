@@ -114,11 +114,14 @@ final class LiveEffectsEngine: ObservableObject {
     @Published var ballCount: Int = 2        // 1...3
     @Published var trailDecay: Double = 0.65 // 0.30...0.88
     @Published var theme: LivePaletteTheme = .cyberpunk
-    @Published var frameBuffer: [HSVColor] = Array(repeating: .off, count: 20)
+    let frame = StripFrame()
+    private(set) var frameBuffer: [HSVColor] {
+        get { frame.colors }
+        set { frame.colors = newValue }
+    }
     @Published var measuredFPS: Int = 0
 
     private weak var ble: BLEManager?
-    private var fallbackTimer: Timer?
     private var cancellables = Set<AnyCancellable>()
     private let ownerID = "live_fx"
     private let segmentCount = 20
@@ -183,24 +186,10 @@ final class LiveEffectsEngine: ObservableObject {
         fpsWindowStart = lastFrameTime
         fpsFrameCount = 0
 
-        fallbackTimer?.invalidate()
-        fallbackTimer = nil
 
-        if let ble, ble.status.isConnected {
-            // Closed-loop BLE V-Sync: send next frame the instant hardware ACKs previous frame (~55-75ms, zero backlog)
-            ble.onLiveFrameAcknowledged = { [weak self] in
-                guard let self, self.isRunning else { return }
-                self.stepAndTransmit()
-            }
-            stepAndTransmit()
-        } else {
-            // Offline preview mode at 16 FPS
-            fallbackTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 16.0, repeats: true) { [weak self] _ in
-                Task { @MainActor in
-                    self?.stepAndTransmit()
-                }
-            }
-            stepAndTransmit()
+        ble?.startFrameLoop { [weak self] in
+            guard let self, self.isRunning else { return }
+            self.stepAndTransmit()
         }
     }
 
@@ -212,11 +201,8 @@ final class LiveEffectsEngine: ObservableObject {
     }
 
     private func stopSilently() {
-        fallbackTimer?.invalidate()
-        fallbackTimer = nil
         if isRunning {
-            ble?.onLiveFrameAcknowledged = nil
-            ble?.resetLiveStreamState()
+            ble?.stopFrameLoop()
         }
         isRunning = false
         measuredFPS = 0

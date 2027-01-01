@@ -78,8 +78,15 @@ final class SmartModesEngine: ObservableObject {
     @Published var isRunning: Bool = false
     @Published var activeMode: SmartModeKind = .cpuMeter
     @Published var brightness: Double = 90
-    @Published var stripBuffer: [HSVColor] = Array(repeating: .off, count: 20)
-    @Published var liveReadout: String = ""
+    let frame = StripFrame()
+    private(set) var stripBuffer: [HSVColor] {
+        get { frame.colors }
+        set { if frame.colors != newValue { frame.colors = newValue } }
+    }
+    private(set) var liveReadout: String {
+        get { frame.readout }
+        set { if frame.readout != newValue { frame.readout = newValue } }
+    }
 
     // Morse settings
     @Published var morseText: String = "YALDIR"

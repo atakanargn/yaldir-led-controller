@@ -19,8 +19,8 @@ struct SmartModesView: View {
                                 Text(L("Akıllı Mac & Ortam Modları", "Smart Mac & Ambient Modes"))
                                     .font(.system(size: 14.5, weight: .bold))
                                     .foregroundStyle(.white)
-                                if smart.isRunning && !smart.liveReadout.isEmpty {
-                                    Text(smart.liveReadout)
+                                if smart.isRunning {
+                                    LiveReadoutText(frame: smart.frame)
                                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                                         .foregroundStyle(.black)
                                         .padding(.horizontal, 8)
@@ -51,7 +51,7 @@ struct SmartModesView: View {
                         .buttonStyle(.plain)
                     }
 
-                    LiveStripBar(colors: smart.stripBuffer, height: 22)
+                    LiveStripView(frame: smart.frame, height: 22)
                 }
 
                 // 6 Smart mode cards

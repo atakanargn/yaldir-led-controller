@@ -674,3 +674,10 @@ struct SegmentPreset: Identifiable {
         SegmentPreset(id: "fire_ice", name: "Ateş & Buz", colors: gradient(from: [.red, .orange, .cyan, .blue]))
     ]
 }
+
+/// Live 20-zone frame kept out of the engines' own `objectWillChange`, so a new frame redraws only the strip preview.
+@MainActor
+final class StripFrame: ObservableObject {
+    @Published var colors: [HSVColor] = Array(repeating: .off, count: 20)
+    @Published var readout: String = ""
+}

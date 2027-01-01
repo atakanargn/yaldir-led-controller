@@ -107,7 +107,7 @@ struct MusicView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            LiveStripBar(colors: macAudio.stripBuffer, height: 28)
+            LiveStripView(frame: macAudio.frame, height: 28)
 
             // Style cards
             HStack(spacing: 10) {

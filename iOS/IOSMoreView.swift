@@ -208,7 +208,7 @@ struct IOSMusicView: View {
                 .pickerStyle(.segmented)
 
                 if source == 0 {
-                    LiveStripBar(colors: micAudio.stripBuffer, height: 28)
+                    LiveStripView(frame: micAudio.frame, height: 28)
 
                     if let err = micAudio.permissionError {
                         Text(err).font(.caption).foregroundStyle(.orange)
@@ -300,7 +300,7 @@ struct IOSSmartView: View {
         ScrollView {
             VStack(spacing: 14) {
                 HStack {
-                    Text(smart.liveReadout.isEmpty ? L("Bir mod seç", "Pick a mode") : smart.liveReadout)
+                    LiveReadoutText(frame: smart.frame, placeholder: L("Bir mod seç", "Pick a mode"))
                         .font(.system(size: 13, weight: .bold, design: .monospaced))
                         .foregroundStyle(.cyan)
                     Spacer()
@@ -312,7 +312,7 @@ struct IOSSmartView: View {
                     }
                 }
 
-                LiveStripBar(colors: smart.stripBuffer, height: 24)
+                LiveStripView(frame: smart.frame, height: 24)
 
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     ForEach(SmartModeKind.platformModes) { m in
