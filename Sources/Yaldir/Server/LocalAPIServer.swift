@@ -62,16 +62,42 @@ final class LocalAPIServer: ObservableObject {
 
     private func handleConnection(_ connection: NWConnection) {
         connection.start(queue: .main)
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 16384) { [weak self] data, _, _, _ in
+        receiveRequest(on: connection, buffer: Data())
+        // Drop clients that never finish their request.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { connection.cancel() }
+    }
+
+    /// Headers and body can arrive in separate TCP segments, so reading continues until the request is complete.
+    private func receiveRequest(on connection: NWConnection, buffer: Data) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 16384) { [weak self] data, _, isComplete, error in
             Task { @MainActor in
-                defer { connection.cancel() }
-                guard let self, let data, let raw = String(data: data, encoding: .utf8) else { return }
-                let response = self.routeHTTP(rawRequest: raw)
-                connection.send(content: response.data(using: .utf8), completion: .contentProcessed { _ in
+                let received = buffer + (data ?? Data())
+                guard let self, error == nil, received.count <= 65536 else {
+                    connection.cancel()
+                    return
+                }
+                guard Self.isCompleteRequest(received) else {
+                    if isComplete {
+                        connection.cancel()
+                    } else {
+                        self.receiveRequest(on: connection, buffer: received)
+                    }
+                    return
+                }
+                let response = self.routeHTTP(rawRequest: String(decoding: received, as: UTF8.self))
+                connection.send(content: Data(response.utf8), completion: .contentProcessed { _ in
                     connection.cancel()
                 })
             }
         }
+    }
+
+    static func isCompleteRequest(_ data: Data) -> Bool {
+        guard let headerEnd = data.range(of: Data("\r\n\r\n".utf8)) else { return false }
+        let headers = String(decoding: data[..<headerEnd.lowerBound], as: UTF8.self).lowercased()
+        let lengthLine = headers.components(separatedBy: "\r\n").first { $0.hasPrefix("content-length:") }
+        let expected = lengthLine.flatMap { Int($0.dropFirst(15).trimmingCharacters(in: .whitespaces)) } ?? 0
+        return data.distance(from: headerEnd.upperBound, to: data.endIndex) >= expected
     }
 
     private func routeHTTP(rawRequest: String) -> String {
