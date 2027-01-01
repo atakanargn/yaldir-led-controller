@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yaldır — a lightweight macOS app for Zengge LED strips</title><meta name="description" content="Yaldır controls Zengge Bluetooth LED strips from your Mac: colors, scenes, live effects and games played on the strip. Open source, free, about 3 MB.">
+<link rel="icon" href="img/icon.png"><link rel="canonical" href="https://atakanargn.github.io/yaldir-led-controller/en.html">
+<link rel="alternate" hreflang="tr" href="https://atakanargn.github.io/yaldir-led-controller/"><link rel="alternate" hreflang="en" href="https://atakanargn.github.io/yaldir-led-controller/en.html">
+<meta property="og:title" content="Yaldır — a lightweight macOS app for Zengge LED strips"><meta property="og:description" content="Yaldır controls Zengge Bluetooth LED strips from your Mac: colors, scenes, live effects and games played on the strip. Open source, free, about 3 MB."><meta property="og:image" content="https://atakanargn.github.io/yaldir-led-controller/img/og.jpg"><meta property="og:url" content="https://atakanargn.github.io/yaldir-led-controller/en.html"><meta name="twitter:card" content="summary_large_image">
+<style>:root{--ink:#f3f8fb;--dim:#a9bcc8;--bg:#080b12;--panel:#101722;--acc:#22d3ee;--gold:#e8c46a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--acc)}img{max-width:100%;height:auto;display:block}
+.w{max-width:1180px;margin:auto;padding-inline:max(20px,4vw)}
+nav{display:flex;align-items:center;gap:22px;padding-block:18px;flex-wrap:wrap}nav a{color:inherit;text-decoration:none;font-size:15px;padding-block:8px}nav a:hover{text-decoration:underline}
+nav .b{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;margin-right:auto}
+header{background:linear-gradient(#0d5466,#0b2e3e 62%,var(--bg))}
+.hero{text-align:center;padding-block:clamp(28px,5vw,64px) 0}
+h1{font-size:clamp(34px,5.4vw,60px);line-height:1.06;letter-spacing:-.025em;margin:0 auto 18px;max-width:16ch;text-wrap:balance}
+.hero p{font-size:clamp(17px,2vw,20px);max-width:36em;margin:0 auto 26px;color:#d2e6ee;text-wrap:balance}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.cta a{padding:13px 24px;border-radius:12px;font-weight:650;text-decoration:none;border:1px solid #ffffff55;color:var(--ink)}
+.cta a:first-child{background:var(--acc);color:#04141a;border-color:var(--acc)}.cta a:hover{filter:brightness(1.1)}a:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
+.hero small{display:block;margin:16px 0 36px;color:#b9d0da;font-size:14px}
+.shot{border-radius:14px;box-shadow:0 30px 70px #0009}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding-block:52px;text-align:center}.facts b{display:block;font-size:clamp(28px,4.4vw,46px);line-height:1.1;color:var(--gold)}.facts span{color:var(--dim);font-size:15px}
+section{padding-block:clamp(36px,5vw,68px)}h2{font-size:clamp(27px,3.6vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0 0 32px}
+h3{font-size:21px;margin:0 0 8px}section p{margin:0;color:var(--dim)}
+.f{display:grid;grid-template-columns:5fr 8fr;gap:clamp(22px,4vw,56px);align-items:center;margin-bottom:clamp(36px,5vw,64px)}.f:nth-of-type(even){grid-template-columns:8fr 5fr}.f:nth-of-type(even) div{order:2}.f h3{font-size:28px}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}.g h3{font-size:18px}
+.safe{background:#0c2f3c}.safe p{color:#c0d6df}
+ol{padding-left:1.3em;margin:0;max-width:760px}li{margin-bottom:16px;padding-left:6px}li::marker{color:var(--gold);font-weight:700}
+pre{background:var(--panel);border:1px solid #ffffff1f;border-radius:10px;padding:14px 16px;overflow-x:auto;font:14px/1.6 ui-monospace,Menlo,monospace;margin:10px 0 0}
+.brew{display:inline-block;max-width:100%;margin:22px 0 0;background:#050a1299;text-align:left}.n{max-width:760px;margin:12px 0 36px}
+footer{border-top:1px solid #ffffff1a;padding-block:26px;color:var(--dim);font-size:14px}footer .w{display:flex;gap:8px 24px;flex-wrap:wrap}
+@media(max-width:820px){.f,.f:nth-of-type(even){grid-template-columns:1fr}.f:nth-of-type(even) div{order:0}.g{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.g,.facts{grid-template-columns:1fr}.facts{gap:26px}nav .b{width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}</style></head><body>
+<header><div class="w"><nav><a class="b" href="#"><img src="img/icon.png" width="36" height="36" alt="">Yaldır</a><a href="#features">Features</a><a href="#protocol">Protocol</a><a href="#install">Install</a><a href="https://github.com/atakanargn/yaldir-led-controller">GitHub</a><a href="./" hreflang="tr" lang="tr">Türkçe</a></nav>
+<div class="hero"><h1>Your LED strip, from your Mac. No cloud.</h1><p>Yaldır connects directly to Zengge Bluetooth strips. Pick a color, start a live effect, or play Pong on the strip.</p><div class="cta"><a href="https://github.com/atakanargn/yaldir-led-controller/releases/latest">Download for macOS</a><a href="https://github.com/atakanargn/yaldir-led-controller">View on GitHub</a></div><pre class="brew">brew install --cask atakanargn/tap/yaldir</pre><small>macOS 13 or later · Apple Silicon and Intel · Free, MIT licensed</small><img class="shot" src="img/02-livefx-en.webp" width="1600" height="1195" alt="Yaldır live effects screen: 20-zone strip preview and effect list"></div></div></header>
+<main><div class="w facts"><div><b>≈ 3 MB</b><span>Universal app size</span></div><div><b>0</b><span>Third-party dependencies</span></div><div><b>1</b><span>Required permission: Bluetooth</span></div></div>
+<section id="features"><div class="w"><h2>One strip, eight tabs</h2><article class="f"><div><h3>Color</h3><p>HSV wheel, whites and quick colors. The strip changes as you drag.</p></div><img class="shot" src="img/01-color-en.webp" width="1600" height="1195" alt="Color" loading="lazy"></article><article class="f"><div><h3>Scenes</h3><p>20 scenes run by the controller itself. Change speed, direction and palette, or design your own.</p></div><img class="shot" src="img/03-animation-en.webp" width="1600" height="1195" alt="Scenes" loading="lazy"></article><article class="f"><div><h3>Games</h3><p>LED Pong, Reflex Hunter, Tug of War and Simon. Played on the strip in your room, not on the screen.</p></div><img class="shot" src="img/04-games-en.webp" width="1600" height="1195" alt="Games" loading="lazy"></article>
+<div class="g"><div><h3>Zone painting</h3><p>Paint, shift and mirror the strip’s 20 zones.</p></div><div><h3>Smart modes</h3><p>CPU load, battery, clock, breathing guide and Morse code on the strip.</p></div><div><h3>Focus</h3><p>Pomodoro progress, sleep fade and sunrise.</p></div><div><h3>Music</h3><p>Follows the beat with the Mac’s or the controller’s microphone.</p></div></div></div></section>
+<section class="safe" id="protocol"><div class="w"><h2>The protocol is open too</h2><div class="g"><div><h3>Decoded from scratch</h3><p>The undocumented Zengge E5 protocol was worked out from captured packets.</p></div><div><h3>Step-by-step guide</h3><p>Framing, color packing and the command table are in the <a href="https://github.com/atakanargn/yaldir-led-controller/blob/main/docs/REVERSE_ENGINEERING_GUIDE.en.md">guide</a>.</p></div><div><h3>Local API</h3><p>Control it from Shortcuts, Raycast or scripts. Reachable only from this Mac.</p></div><div><h3>Collects nothing</h3><p>No account, cloud or analytics. All code is on GitHub.</p></div></div></div></section>
+<section id="install"><div class="w"><h2>Install</h2><h3>With Homebrew</h3><pre>brew install --cask atakanargn/tap/yaldir \
+  &amp;&amp; xattr -dr com.apple.quarantine /Applications/Yaldir.app</pre><p class="n">The second part removes the macOS first-launch block, which is needed because the app is not notarized by Apple. Then open Yaldır and allow Bluetooth. The vendor app must be closed.</p><h3>With the DMG</h3><ol><li>Download the DMG from the <a href="https://github.com/atakanargn/yaldir-led-controller/releases/latest">latest release</a> and drag Yaldır to Applications.</li><li>The app is not notarized by Apple, so macOS blocks its first launch. Run once in Terminal:<pre>xattr -dr com.apple.quarantine /Applications/Yaldir.app</pre></li><li>Open Yaldır and allow Bluetooth.</li></ol>
+<h3 style="margin-top:36px">Build from source</h3><pre>git clone https://github.com/atakanargn/yaldir-led-controller.git
+cd yaldir-led-controller
+./build_app.sh --install</pre>
+<h3 style="margin-top:36px">Compatible devices</h3><p class="n">Tested controller: JACK V0.1 (Product ID 0x004C). Other Zengge controllers using the same E5 protocol are expected to work but have not been tested.</p></div></section></main>
+<footer><div class="w"><span>MIT license · Atakan Argın</span><a href="https://github.com/atakanargn/yaldir-led-controller">GitHub</a><span>Screenshots use sample data.</span></div></footer></body></html>
