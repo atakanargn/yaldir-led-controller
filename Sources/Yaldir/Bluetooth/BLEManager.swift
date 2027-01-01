@@ -110,7 +110,26 @@ final class BLEManager: NSObject, ObservableObject {
     private let serviceDataUUID = CBUUID(string: ZenggeProtocol.serviceDataUUID)
 
     override convenience init() {
-        self.init(usesBluetooth: true)
+        self.init(usesBluetooth: !Self.isDemo)
+        #if DEBUG
+        if Self.isDemo {
+            negotiatedMTU = 182
+            rssi = -42
+            connectedDeviceName = "JACK V0.1"
+            deviceState.isPowerOn = true
+            selectedColor = HSVColor(hue: 186, saturation: 92, value: 96)
+            status = .connected(connectedDeviceName)
+        }
+        #endif
+    }
+
+    /// Debug-only mode for screenshots (`-YaldirDemo <tab>`): shows a connected strip without using Bluetooth.
+    static var isDemo: Bool {
+        #if DEBUG
+        return UserDefaults.standard.string(forKey: "YaldirDemo") != nil
+        #else
+        return false
+        #endif
     }
 
     /// Tests pass `false` to avoid touching the Bluetooth permission.
@@ -155,7 +174,7 @@ final class BLEManager: NSObject, ObservableObject {
 
     /// The preview timer only runs while an effect is active, no strip is connected, and a window can show it.
     private func updatePreviewTimer() {
-        guard frameStep != nil, !status.isConnected, isPreviewVisible else {
+        guard frameStep != nil, !status.isConnected || Self.isDemo, isPreviewVisible else {
             previewTimer?.invalidate()
             previewTimer = nil
             return

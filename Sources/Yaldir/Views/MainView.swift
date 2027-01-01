@@ -140,6 +140,9 @@ struct MainView: View {
                 footerBar
             }
         }
+        #if DEBUG
+        .task { await startDemoIfRequested() }
+        #endif
         .sheet(isPresented: $showAboutSheet) {
             AboutView(showCloseButton: true)
                 .environmentObject(lang)
@@ -147,6 +150,30 @@ struct MainView: View {
                 .preferredColorScheme(.dark)
         }
     }
+
+    #if DEBUG
+    private func startDemoIfRequested() async {
+        guard let name = UserDefaults.standard.string(forKey: "YaldirDemo"), let tab = YaldirTab(rawValue: name) else { return }
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        selectedTab = tab
+        switch tab {
+        case .animation: ble.applyAnimationPreset(AnimationPreset.catalog[0])
+        case .liveFX: liveFX.start(.elasticBounce)
+        case .games: games.startGame()
+        case .smart: smart.start(.ambientClock)
+        case .focus: focus.start(routine: .pomodoro, minutes: 25)
+        case .color, .segments, .music: break
+        }
+        guard let path = UserDefaults.standard.string(forKey: "YaldirShot") else { return }
+        try? await Task.sleep(nanoseconds: 2_500_000_000)
+        if let view = NSApp.windows.first(where: \.canBecomeMain)?.contentView?.superview,
+           let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+            view.cacheDisplay(in: view.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+        }
+        NSApp.terminate(nil)
+    }
+    #endif
 
     private var headerBar: some View {
         HStack(spacing: 12) {
