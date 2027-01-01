@@ -21,6 +21,7 @@ let package = Package(
                 .linkedFramework("AVFoundation"),
                 .linkedFramework("Network")
             ]
-        )
+        ),
+        .testTarget(name: "YaldirTests", dependencies: ["Yaldir"])
     ]
 )
