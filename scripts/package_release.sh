@@ -2,9 +2,11 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${VERSION:-1.0.0}"
+VERSION="${VERSION:-1.1.0}"
+VERSION="${VERSION#v}"
 ARCH_LABEL="$(uname -m)"
-BUILD_ARGS=()
+# Releases are signed ad hoc: a personal certificate would publish its owner's e-mail address.
+BUILD_ARGS=(--adhoc)
 
 for arg in "$@"; do
     case "$arg" in
@@ -43,8 +45,7 @@ hdiutil create \
     -volname "Yaldir ${VERSION}" \
     -srcfolder "${STAGE_DIR}" \
     -ov \
-    -format UDZO \
-    -imagekey zlib-level=9 \
+    -format ULMO \
     "${DMG_PATH}" >/dev/null
 
 rm -rf "${STAGE_DIR}"

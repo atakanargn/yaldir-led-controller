@@ -14,12 +14,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Test
+        run: swift test
+
       - name: Build and package Yaldir.app
         env:
-          VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '1.0.0' }}
+          VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '1.1.0' }}
         run: |
           chmod +x build_app.sh scripts/package_release.sh
-          ./scripts/package_release.sh
+          ./scripts/package_release.sh --universal
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
