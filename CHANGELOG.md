@@ -5,6 +5,40 @@ All notable changes to **yaldir-led-controller** are documented here.
 
 ---
 
+## [1.1.0] - 2027-01-01
+
+### Türkçe
+**Düzeltmeler**
+- Yerel API yanıtları istemciye ulaşmadan bağlantı kapanıyordu. Düzeltildi.
+- Bağlantı koptuğunda duran canlı efekt ve oyunlar, yeniden bağlanınca kaldığı yerden sürer.
+- Uygulamaya gömülü varsayılan cihaz kimliği kaldırıldı.
+
+**Hız ve boyut**
+- Canlı efektlerde her karede tüm pencere yerine yalnızca şerit önizlemesi çizilir.
+- Cihaz bulunamazsa Bluetooth taraması 15 saniyede durur, artan aralıklarla yeniden denenir.
+- Pencere görünmüyorken ve şerit bağlı değilken önizleme çalışmaz.
+- Universal uygulama 3,8 MB'tan 2,7 MB'a, DMG 2,8 MB'tan 1,3 MB'a indi.
+
+**Yeni**
+- Homebrew ile kurulum, web sitesi ve otomatik testler.
+
+### English
+**Fixes**
+- The local API closed the connection before its response reached the client. Fixed.
+- Live effects and games that stopped when the connection dropped now continue after reconnecting.
+- Removed a default device identifier that was built into the app.
+
+**Speed and size**
+- During live effects only the strip preview is redrawn on each frame, not the whole window.
+- If no device is found, the Bluetooth scan stops after 15 seconds and retries at growing intervals.
+- The preview does not run while the window is hidden and no strip is connected.
+- The universal app went from 3.8 MB to 2.7 MB and the DMG from 2.8 MB to 1.3 MB.
+
+**New**
+- Homebrew installation, a website and automated tests.
+
+---
+
 ## [1.0.0] - 2026-12-29
 
 ### Türkçe — Yenilikler
