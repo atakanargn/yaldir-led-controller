@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to capture BLE packets and decode a Bluetooth protocol</title><meta name="description" content="Capture and decode the packets of any Bluetooth Low Energy device: scanning, GATT, PacketLogger, Wireshark and hex comparison, step by step."><meta name="author" content="Atakan Argın"><meta name="robots" content="max-image-preview:large">
+<link rel="icon" href="img/icon.png"><link rel="canonical" href="https://atakanargn.github.io/yaldir-led-controller/ble-guide.html">
+<link rel="alternate" hreflang="tr" href="https://atakanargn.github.io/yaldir-led-controller/ble-rehberi.html"><link rel="alternate" hreflang="en" href="https://atakanargn.github.io/yaldir-led-controller/ble-guide.html"><link rel="alternate" hreflang="x-default" href="https://atakanargn.github.io/yaldir-led-controller/ble-guide.html">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Yaldır"><meta property="og:locale" content="en_US"><meta property="og:title" content="How to capture BLE packets and decode a Bluetooth protocol"><meta property="og:description" content="Capture and decode the packets of any Bluetooth Low Energy device: scanning, GATT, PacketLogger, Wireshark and hex comparison, step by step."><meta property="og:image" content="https://atakanargn.github.io/yaldir-led-controller/img/og-guide-en.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://atakanargn.github.io/yaldir-led-controller/ble-guide.html"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How to decode any BLE device’s protocol","description":"Capture and decode the packets of any Bluetooth Low Energy device: scanning, GATT, PacketLogger, Wireshark and hex comparison, step by step.","inLanguage":"en","url":"https://atakanargn.github.io/yaldir-led-controller/ble-guide.html","mainEntityOfPage":"https://atakanargn.github.io/yaldir-led-controller/ble-guide.html","image":"https://atakanargn.github.io/yaldir-led-controller/img/og-guide-en.jpg","datePublished":"2026-12-29","dateModified":"2027-01-01","author":{"@type":"Person","name":"Atakan Argın","url":"https://github.com/atakanargn"},"publisher":{"@type":"Person","name":"Atakan Argın","url":"https://github.com/atakanargn"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Yaldır","item":"https://atakanargn.github.io/yaldir-led-controller/en.html"},{"@type":"ListItem","position":2,"name":"How to decode any BLE device’s protocol","item":"https://atakanargn.github.io/yaldir-led-controller/ble-guide.html"}]}</script>
+</head><body>
+<header><div class="w"><nav><a class="b" href="en.html"><img src="img/icon.png" width="36" height="36" alt="">Yaldır</a><a href="en.html#features">Features</a><a href="guide.html">Guide</a><a href="en.html#install">Install</a><a href="https://github.com/atakanargn/yaldir-led-controller">GitHub</a><a href="ble-rehberi.html" hreflang="tr" lang="tr">Türkçe</a></nav>
+<div class="dochead"><h1>How to decode any BLE device’s protocol</h1><p>Smart lamp, scale, thermometer or standing desk, the method is the same. This guide takes you from capturing your own Bluetooth device’s packets to talking to it from your own code.</p><small>Atakan Argın · Updated 1 January 2027 · 7 minute read</small></div></div></header>
+<main class="w doc"><nav class="toc" aria-label="On this page" style="display:block;padding:0"><div><b>On this page</b><ol><li><a href="#before">Before you start</a></li><li><a href="#scan">1. Scan for the device</a></li><li><a href="#channels">2. Find the channels and packet size</a></li><li><a href="#capture">3. Capture the packets</a></li><li><a href="#experiments">4. Plan your experiments</a></li><li><a href="#decode">5. Read the bytes</a></li><li><a href="#verify">6. Verify with your own code</a></li><li><a href="#streaming">7. If you stream live data</a></li><li><a href="#ai">8. Let an AI assistant do it</a></li></ol></div></nav>
+<article class="t">
+<h2 id="before">Before you start</h2>
+<p>Bluetooth Low Energy (BLE) devices talk in small packets. Decoding a protocol means finding out which byte does what. You do not need to break into the vendor’s app for that; watching the traffic is usually enough.</p><div class="note"><p>Work only on devices you own. Do not try random commands on products that affect safety, such as locks or medical devices.</p></div>
+<h2 id="scan">1. Scan for the device</h2>
+<p>Most BLE devices accept one connection at a time and vanish from scans while connected. Close the vendor app on your phone and computer. Then scan with the Python library <code>bleak</code>, which runs on macOS, Windows and Linux:</p><pre tabindex="0"><code>pip install bleak</code></pre><pre tabindex="0"><code>import asyncio
+from bleak import BleakScanner
+
+async def main():
+    found = await BleakScanner.discover(timeout=6, return_adv=True)
+    for address, (device, adv) in found.items():
+        print(address, device.name, adv.rssi, adv.service_uuids,
+              adv.manufacturer_data, adv.service_data)
+
+asyncio.run(main())</code></pre><p>What to look for:</p><ul><li><strong>Name:</strong> often carries the model and part of the address.</li><li><strong>Signal strength:</strong> usually between −35 and −55 dBm when the device is next to you. This is how you pick it out of a crowd.</li><li><strong>Manufacturer and service data:</strong> product ID, version, sometimes the measurement itself. Some thermometers and scales broadcast their reading without a connection.</li></ul>
+<h2 id="channels">2. Find the channels and packet size</h2>
+<p>A BLE device offers its data as services and characteristics. You need two of them:</p><div class="tw" tabindex="0"><table><thead><tr><th scope="col">Channel</th><th scope="col">Property</th><th scope="col">Common UUIDs</th></tr></thead><tbody><tr><td>Sending (TX)</td><td>write or write without response</td><td><code>FF01</code> <code>FFF1</code> <code>FFE1</code> <code>6E400002…</code></td></tr><tr><td>Receiving (RX)</td><td>notify or indicate</td><td><code>FF02</code> <code>FFF2</code> <code>FFE2</code> <code>6E400003…</code></td></tr></tbody></table></div><p>Check the packet limit (MTU) too. It usually starts at 20 bytes and grows about half a second after connecting. Hold longer commands until then.</p>
+<h2 id="capture">3. Capture the packets</h2>
+<p>There are four methods, from easy to hard. Stop at the first one that works.</p><h3>The app’s own log</h3><p>Some iPad apps running on Apple Silicon Macs write their packets to the error output:</p><pre tabindex="0"><code>open -n -a "VendorApp.app" --stderr /tmp/ble.log
+tail -f /tmp/ble.log</code></pre><h3>PacketLogger (macOS)</h3><p>PacketLogger, part of Apple’s <em>Additional Tools for Xcode</em>, records all Bluetooth traffic on the Mac. Start a new macOS trace, run your tests in the app, and inspect the file there or in Wireshark.</p><h3>Android Bluetooth log</h3><p>The most practical way when the app exists only on a phone:</p><ol><li>Turn on the Bluetooth HCI snoop log in Developer options, then switch Bluetooth off and on.</li><li>Run your tests in the app.</li><li>Take a report with <code>adb bugreport</code> and extract <code>btsnoop_hci.log</code>.</li><li>Open it in Wireshark and filter for writes and notifications:</li></ol><pre tabindex="0"><code>btatt.opcode == 0x52 || btatt.opcode == 0x12 || btatt.opcode == 0x1b || btatt.opcode == 0x1d</code></pre><h3>Radio sniffer</h3><p>If there is no app, for example when the device talks to a remote, an nRF52840 USB dongle with its Wireshark plugin listens to unencrypted packets over the air.</p>
+<h2 id="experiments">4. Plan your experiments</h2>
+<p>Pressing random buttons makes the log unreadable. Change one setting at a time and pause for a second in between:</p><ul><li><strong>On, off.</strong> The one byte that changes is the power state.</li><li><strong>0%, 50%, 100%.</strong> Shows the range: <code>64</code> means 0–100, <code>FF</code> means 0–255.</li><li><strong>Red, green, blue.</strong> Reveals whether colors are RGB or HSV.</li><li><strong>The same button twice.</strong> Bytes that still change are the sequence number and the checksum.</li></ul>
+<h2 id="decode">5. Read the bytes</h2>
+<p>Line the packets up and look at the differences. The tool in this repository does it for you and marks constant parts, counters, length fields and possible checksums:</p><pre tabindex="0"><code>git clone https://github.com/atakanargn/yaldir-led-controller.git
+cd yaldir-led-controller/.agents/skills/ble-protocol-decoder/scripts</code></pre><pre tabindex="0"><code>python3 ble_hex_diff.py \
+  --frame "off=00 01 80 00 00 0e 0f 0b e0 01 00 24 00 00 00 00 00 00 00 00 00 00" \
+  --frame "on=00 02 80 00 00 0e 0f 0b e0 01 00 23 00 00 00 00 00 00 00 00 00 00" \
+  --output diff.json</code></pre><div class="tw" tabindex="0"><table><thead><tr><th scope="col">What you see</th><th scope="col">What it probably is</th></tr></thead><tbody><tr><td>The same first bytes in every packet</td><td>Packet header</td></tr><tr><td>A byte that goes up by one per send</td><td>Sequence number</td></tr><tr><td>A byte that grows with the packet</td><td>Length</td></tr><tr><td>The last 1–2 bytes change whenever any value does</td><td>Checksum: sum, XOR or CRC</td></tr><tr><td><code>00 64</code> or <code>64 00</code></td><td>The number 100, in different byte orders</td></tr><tr><td>Two values squeezed into two bytes</td><td>Bit-packed field</td></tr></tbody></table></div><p>For a real example of the last row, see <a href="guide.html#color">Zengge’s color packing</a>.</p>
+<h2 id="verify">6. Verify with your own code</h2>
+<p>First send a captured packet <strong>without changing anything</strong>. If it works, change a single value and try again. This example turns on a Zengge <code>E5</code> controller; replace the UUIDs and the packet for your device:</p><pre tabindex="0"><code>import asyncio, sys
+from bleak import BleakClient
+
+TX = "0000ff01-0000-1000-8000-00805f9b34fb"
+RX = "0000ff02-0000-1000-8000-00805f9b34fb"
+POWER_ON = bytes.fromhex("00 01 80 00 00 0e 0f 0b"
+                         "e0 01 00 23 00 00 00 00 00 00 00 00 00 00")
+
+async def main(address):
+    async with BleakClient(address) as client:
+        await client.start_notify(RX, lambda _, data: print("RX", data.hex(" ")))
+        await asyncio.sleep(0.5)
+        await client.write_gatt_char(TX, POWER_ON, response=False)
+        await asyncio.sleep(1)
+
+asyncio.run(main(sys.argv[1]))</code></pre><p>If the device does not react, check in order:</p><ul><li>Is the write type right? Try <code>response=True</code> as well.</li><li>Are notifications on? Some devices ignore commands until they are.</li><li>Does it expect a handshake packet right after connecting?</li><li>Did you send a long packet before the limit had grown?</li><li>Is the vendor app still connected?</li></ul>
+<h2 id="streaming">7. If you stream live data</h2>
+<p>To send many packets per second for animation or games, avoid a fixed timer. When the device cannot keep up, packets drop and lag builds. Measure how many milliseconds a reply takes, then send each new packet when the previous one is answered. Add a timeout of about twice the round trip so a lost reply does not stop you.</p><p>The measured difference is in the <a href="guide.html#smooth">Zengge example</a>.</p>
+<h2 id="ai">8. Let an AI assistant do it</h2>
+<p>We packaged this method, with the scanner and comparison tools, as a ready-made <a href="https://github.com/atakanargn/yaldir-led-controller/blob/main/.agents/skills/ble-protocol-decoder/SKILL.md">skill</a>. For Claude Code, copy it from the repository’s root folder:</p><pre tabindex="0"><code>cp -R .agents/skills/ble-protocol-decoder ~/.claude/skills/</code></pre><p>Then ask: “Capture this Bluetooth thermometer’s packets, decode its protocol and write a script that reads it.”</p>
+<p><a href="https://github.com/atakanargn/yaldir-led-controller/blob/main/docs/BLE_SNIFFING_PLAYBOOK.en.md">Longer version on GitHub</a></p>
+<div class="next"><a href="guide.html">A real example<span>How we decoded the Zengge LED protocol</span></a><a href="en.html">Yaldır<span>The macOS app built with this method</span></a></div></article></main>
+<footer><div class="w"><span>MIT license · Atakan Argın</span><a href="en.html">Yaldır</a><a href="guide.html">Guide</a><a href="https://github.com/atakanargn/yaldir-led-controller">GitHub</a></div></footer></body></html>
