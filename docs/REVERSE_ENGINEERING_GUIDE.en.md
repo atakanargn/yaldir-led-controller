@@ -1,6 +1,6 @@
 # Step-by-Step Guide: Capturing & Decoding the Zengge BLE Protocol and Building Yaldır
 
-[Türkçe](REVERSE_ENGINEERING_GUIDE.md) · **English** · [Universal BLE Playbook](BLE_SNIFFING_PLAYBOOK.en.md) · [Home (README)](../README.en.md)
+[Web version](https://atakanargn.github.io/yaldir-led-controller/guide.html) · [Türkçe](REVERSE_ENGINEERING_GUIDE.md) · **English** · [Universal BLE Playbook](BLE_SNIFFING_PLAYBOOK.en.md) · [Home (README)](../README.en.md)
 
 This guide walks through the full engineering journey behind **Yaldır**: how we powered up an addressable Zengge Bluetooth Low Energy (BLE) RGB LED strip (`JACK V0.1`, Product ID `0x004C`), discovered its GATT services, captured its live wire packets **without decrypting or disassembling any vendor binary**, decoded the `E5` command family byte-by-byte, solved BLE bufferbloat with closed-loop **BLE V-Sync**, and built a lightweight native macOS & iOS studio and 1D LED arcade on top of it.
 
@@ -315,7 +315,7 @@ sequenceDiagram
     BLE->>LED: TX 0xFF01: E5 03 (75 B single packet)
     Note over BLE: isLiveFrameInFlight = true (160ms watchdog)
     LED-->>BLE: RX 0xFF02: 16 EA 81 (frame committed, ~63-85ms)
-    BLE->>Engine: onLiveFrameAcknowledged()
+    BLE->>Engine: frameStep()
     Engine->>BLE: 2. Immediately dispatch next frame
 ```
 
@@ -343,4 +343,4 @@ Four companion optimizations keep the app featherweight (`1.2 MB` native binary,
 
 - Turkish Primary Guide: [REVERSE_ENGINEERING_GUIDE.md](REVERSE_ENGINEERING_GUIDE.md)
 - Main Documentation: [README.md](../README.md) · [README.en.md](../README.en.md)
-- Prebuilt Universal macOS Release: [v1.0.0 Releases](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0)
+- Prebuilt Universal macOS Release: [Releases](https://github.com/atakanargn/yaldir-led-controller/releases/latest)

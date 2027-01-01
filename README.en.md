@@ -24,7 +24,7 @@ Colors, scenes, live effects and games played on the strip. No account, no cloud
 - **Small.** The universal app is about 3 MB with no third-party dependencies. Pure Swift and SwiftUI.
 - **Direct.** It talks to the strip over Bluetooth by itself. No vendor app, account or internet needed.
 - **Smooth.** Each frame is sent once the controller confirms the previous one, so effects never build up lag.
-- **Open protocol.** The Zengge `E5` protocol was decoded from scratch and [documented step by step](docs/REVERSE_ENGINEERING_GUIDE.en.md).
+- **Open protocol.** The Zengge `E5` protocol was decoded from scratch and [documented step by step](https://atakanargn.github.io/yaldir-led-controller/guide.html).
 
 ## What does it do?
 
@@ -123,8 +123,8 @@ curl -X POST http://127.0.0.1:55770/color -d '{"hex":"#00E5FF"}'
 
 Yaldır started as a way to learn how to decode an undocumented BLE device.
 
-- [Zengge `E5` guide](docs/REVERSE_ENGINEERING_GUIDE.en.md): packet capture, framing, color packing and the command table
-- [General BLE decoding playbook](docs/BLE_SNIFFING_PLAYBOOK.en.md): the same method for any device
+- [Zengge `E5` guide](https://atakanargn.github.io/yaldir-led-controller/guide.html): packet capture, framing, color packing and the command table
+- [General BLE decoding playbook](https://atakanargn.github.io/yaldir-led-controller/ble-guide.html): the same method for any device
 - [`ble-protocol-decoder`](.agents/skills/ble-protocol-decoder/SKILL.md): a ready-made skill for AI assistants with a scanner and a hex diff tool
 
 The first version was built with Google Antigravity and Gemini Neon in about 1.5 hours of active work.

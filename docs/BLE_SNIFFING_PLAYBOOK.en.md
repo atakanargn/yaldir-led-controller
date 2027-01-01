@@ -1,6 +1,6 @@
 # Universal Playbook: Capturing & Decoding TX/RX Traffic for Any Bluetooth (BLE) Device
 
-[Türkçe](BLE_SNIFFING_PLAYBOOK.md) · **English** · [Yaldır Zengge Case Study](REVERSE_ENGINEERING_GUIDE.en.md) · [AI Skill (`SKILL.md`)](../.agents/skills/ble-protocol-decoder/SKILL.md)
+[Web version](https://atakanargn.github.io/yaldir-led-controller/ble-guide.html) · [Türkçe](BLE_SNIFFING_PLAYBOOK.md) · **English** · [Yaldır Zengge Case Study](REVERSE_ENGINEERING_GUIDE.en.md) · [AI Skill (`SKILL.md`)](../.agents/skills/ble-protocol-decoder/SKILL.md)
 
 A device-agnostic engineering playbook for discovering, capturing, decoding, and replaying Bluetooth Low Energy (BLE) `TX`/`RX` traffic from **any** BLE peripheral—smart lights, scales, thermometers, standing desks, keyboards, sensors, or wearables—using only standard OS tools and live wire observation.
 

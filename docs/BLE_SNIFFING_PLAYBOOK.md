@@ -1,6 +1,6 @@
 # Herhangi Bir Bluetooth (BLE) Cihazın Gelen/Giden Verilerini Yakalama ve Çözümleme Rehberi
 
-**Türkçe** · [English](BLE_SNIFFING_PLAYBOOK.en.md) · [Yaldır Zengge Vaka Analizi](REVERSE_ENGINEERING_GUIDE.md) · [AI Skill (`SKILL.md`)](../.agents/skills/ble-protocol-decoder/SKILL.md)
+[Web sürümü](https://atakanargn.github.io/yaldir-led-controller/ble-rehberi.html) · **Türkçe** · [English](BLE_SNIFFING_PLAYBOOK.en.md) · [Yaldır Zengge Vaka Analizi](REVERSE_ENGINEERING_GUIDE.md) · [AI Skill (`SKILL.md`)](../.agents/skills/ble-protocol-decoder/SKILL.md)
 
 Bu rehber yalnızca LED şeritler için değil; **akıllı lamba, terazi, termometre, masa motoru, akıllı kilit, klavye, kulaklık veya sensör** gibi Bluetooth Low Energy (BLE) üzerinden çalışan **herhangi bir cihazın** gelen (`RX`) ve giden (`TX`) ham verilerini yakalayıp protokolünü baştan sona çözmek için genel bir mühendislik metodolojisidir.
 

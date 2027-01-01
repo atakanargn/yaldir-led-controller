@@ -1,6 +1,6 @@
 # Zengge BLE LED Protokolü Reverse Engineering ve Yaldır Geliştirme Rehberi
 
-**Türkçe** · [English](REVERSE_ENGINEERING_GUIDE.en.md) · [Genel BLE Çözümleme Rehberi](BLE_SNIFFING_PLAYBOOK.md) · [Ana Sayfa (README)](../README.md)
+[Web sürümü](https://atakanargn.github.io/yaldir-led-controller/rehber.html) · **Türkçe** · [English](REVERSE_ENGINEERING_GUIDE.en.md) · [Genel BLE Çözümleme Rehberi](BLE_SNIFFING_PLAYBOOK.md) · [Ana Sayfa (README)](../README.md)
 
 Bu rehber, üretici mobil uygulamasına kilitli çalışan bir Bluetooth Low Energy (BLE) adreslenebilir RGB LED şeridinin (`Zengge` / `JACK V0.1`, Product ID `0x004C`) haberleşme protokolünü **herhangi bir binary'yi decrypt veya disassemble etmeden** yalnızca standart BLE gözlemiyle nasıl çözdüğümüzü, raw packet'leri nasıl yakaladığımızı ve bu byte'ları nasıl gerçek zamanlı physics engine, 1D LED oyunları ve native macOS/iOS uygulamasına (**Yaldır**) dönüştürdüğümüzü adım adım anlatır.
 
@@ -457,7 +457,7 @@ sequenceDiagram
     BLE->>LED: TX 0xFF01: E5 03 (75 B, single packet)
     Note over BLE: isLiveFrameInFlight = true (160ms watchdog)
     LED-->>BLE: RX 0xFF02: 16 EA 81 (commit edildi, ~63-85ms)
-    BLE->>Engine: onLiveFrameAcknowledged()
+    BLE->>Engine: frameStep()
     Engine->>BLE: 2. Bir sonraki frame'i anında gönder
 ```
 
@@ -486,4 +486,4 @@ Maksimum performans ve minimum kaynak tüketimi için dört ek optimizasyon uygu
 - Herhangi Bir BLE Cihaz İçin Genel Rehber: [BLE_SNIFFING_PLAYBOOK.md](BLE_SNIFFING_PLAYBOOK.md)
 - Yapay Zeka Agent Skill'i (`ble-protocol-decoder`): [.agents/skills/ble-protocol-decoder/SKILL.md](../.agents/skills/ble-protocol-decoder/SKILL.md)
 - Türkçe Ana Dokümantasyon: [README.md](../README.md) · [English Guide](REVERSE_ENGINEERING_GUIDE.en.md)
-- Hazır Universal macOS Sürümü: [v1.0.0 Releases](https://github.com/atakanargn/yaldir-led-controller/releases/tag/v1.0.0)
+- Hazır Universal macOS Sürümü: [Releases](https://github.com/atakanargn/yaldir-led-controller/releases/latest)

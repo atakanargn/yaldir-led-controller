@@ -24,7 +24,7 @@ Renk, animasyon, canlı efekt ve şeritte oynanan oyunlar. Hesap ve bulut yok.
 - **Küçük.** Universal uygulama yaklaşık 3 MB, harici bağımlılık yok. Saf Swift ve SwiftUI.
 - **Doğrudan.** Şeride Bluetooth ile kendisi bağlanır. Üretici uygulaması, hesap ya da internet gerekmez.
 - **Akıcı.** Her kare, kontrolcü öncekini onaylayınca gönderilir; efektler gecikme biriktirmez.
-- **Açık protokol.** Zengge `E5` protokolü sıfırdan çözüldü ve [adım adım belgelendi](docs/REVERSE_ENGINEERING_GUIDE.md).
+- **Açık protokol.** Zengge `E5` protokolü sıfırdan çözüldü ve [adım adım belgelendi](https://atakanargn.github.io/yaldir-led-controller/rehber.html).
 
 ## Neler yapar?
 
@@ -123,8 +123,8 @@ curl -X POST http://127.0.0.1:55770/color -d '{"hex":"#00E5FF"}'
 
 Yaldır, belgelenmemiş bir BLE cihazının nasıl çözüleceğini öğrenmek için başladı.
 
-- [Zengge `E5` rehberi](docs/REVERSE_ENGINEERING_GUIDE.md): paket yakalama, çerçeve yapısı, renk paketleme ve komut tablosu
-- [Genel BLE çözümleme rehberi](docs/BLE_SNIFFING_PLAYBOOK.md): aynı yöntem, herhangi bir cihaz için
+- [Zengge `E5` rehberi](https://atakanargn.github.io/yaldir-led-controller/rehber.html): paket yakalama, çerçeve yapısı, renk paketleme ve komut tablosu
+- [Genel BLE çözümleme rehberi](https://atakanargn.github.io/yaldir-led-controller/ble-rehberi.html): aynı yöntem, herhangi bir cihaz için
 - [`ble-protocol-decoder`](.agents/skills/ble-protocol-decoder/SKILL.md): yapay zekâ asistanları için hazır skill, tarayıcı ve hex karşılaştırma aracı
 
 İlk sürüm Google Antigravity ve Gemini Neon ile yaklaşık 1,5 saat aktif çalışmada geliştirildi.
