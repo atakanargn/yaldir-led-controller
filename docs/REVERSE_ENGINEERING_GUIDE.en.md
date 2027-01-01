@@ -96,9 +96,9 @@ RunLoop.main.run(until: Date().addingTimeInterval(6))
 Here is the exact scan output from our strip:
 
 ```text
-DEV | EB4C920D-F7BE-C254-3042-DDF40383FB8C | name=JACK V0.1:1046D8C8AC80 | rssi=-42
+DEV | 01234567-89AB-CDEF-0123-456789ABCDEF | name=JACK V0.1:AABBCCDDEEFF | rssi=-42
     | mfg=005a6123706650f0000050000000006400000001000000000000000100
-    | svcData=["5A00": "610780acc8d84610004c1c030000"]
+    | svcData=["5A00": "6107ffeeddccbbaa004c1c030000"]
 ```
 
 The 14-byte `0x5A00` Service Data acts as the hardware ID card:
@@ -107,7 +107,7 @@ The 14-byte `0x5A00` Service Data acts as the hardware ID card:
 | --- | --- | --- | --- |
 | `0` | `61` | `0x61` | Status / device flag |
 | `1` | `07` | `7` | **BLE Protocol Version (v7)** |
-| `2..7` | `80 ac c8 d8 46 10` | `10:46:D8:C8:AC:80` | Device MAC address (byte-reversed; matches advertising name) |
+| `2..7` | `ff ee dd cc bb aa` | `AA:BB:CC:DD:EE:FF` | Device MAC address (byte-reversed; matches advertising name) |
 | `8..9` | `00 4c` | `0x004C` (`76`) | **Product ID** (`AK001-ZJ21511` addressable strip) |
 | `10` | `1c` | `28` | Firmware version |
 | `11` | `03` | `3` | **LED Protocol Version (v3)** |
@@ -180,7 +180,7 @@ We then performed isolated, single-variable interactions separated by ~1 second 
 2026-12-29 00:00:15.343 ... ble mtu: 182
 2026-12-29 00:00:15.343 ... ble命令 writeVersion: 0
 2026-12-29 00:00:15.343 ... ble命令 长度: 75
-2026-12-29 00:00:15.343 ... write: device==>80ACC8D84610 cmdId==>11
+2026-12-29 00:00:15.343 ... write: device==>ffeeddccbbaa cmdId==>11
                             payload==>{length = 67, bytes = 0xe5030000 00001422 44642244 64224464 ...}
 2026-12-29 00:00:15.403 ... ble命令 update data :
                             04af8000001b1c16ea8102004c0323a30250f000006400000000640000000100000000
