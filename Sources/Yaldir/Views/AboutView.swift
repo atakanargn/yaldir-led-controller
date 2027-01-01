@@ -5,7 +5,7 @@ struct AboutView: View {
     @Environment(\.dismiss) private var dismiss
 
     static let repoURL = URL(string: "https://github.com/atakanargn/yaldir-led-controller")!
-    static let versionString = "1.0.0"
+    static let versionString = "1.1.0"
 
     var showCloseButton: Bool = false
 
