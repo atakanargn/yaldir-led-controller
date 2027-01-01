@@ -7,6 +7,11 @@ struct AnimationView: View {
 
     private let categories = ["Tümü", "Atmosfer", "Dinamik", "Efekt", "Parti", "Özel Stüdyo"]
 
+    private var paletteColors: [Color] {
+        let palette: [HSVColor] = ble.animationPalette.isEmpty ? [HSVColor.cyan, HSVColor.purple] : ble.animationPalette
+        return palette.map { $0.swiftUIColor }
+    }
+
     private func categoryLabel(_ cat: String) -> String {
         switch cat {
         case "Tümü": return L("Tümü", "All")
@@ -222,7 +227,7 @@ struct AnimationView: View {
                     let paletteOptions: [HSVColor] = [.red, .orange, .amber, .yellow, .green, .mint, .cyan, .sky, .blue, .purple, .magenta, .pureWhite]
 
                     ForEach(0..<3, id: \.self) { slot in
-                        let current = slot < ble.animationPalette.count ? ble.animationPalette[slot] : .cyan
+                        let current: HSVColor = slot < ble.animationPalette.count ? ble.animationPalette[slot] : .cyan
                         HStack(spacing: 10) {
                             Text("\(L("Renk", "Color")) \(slot + 1)")
                                 .font(.system(size: 11.5, weight: .medium))
@@ -260,7 +265,7 @@ struct AnimationView: View {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: (ble.animationPalette.isEmpty ? [.cyan, .purple] : ble.animationPalette).map(\.swiftUIColor),
+                            colors: paletteColors,
                             startPoint: .leading,
                             endPoint: .trailing
                         )
@@ -309,6 +314,17 @@ struct AnimationPresetCard: View {
     let isSelected: Bool
     let action: () -> Void
 
+    private var ribbonColors: [Color] {
+        preset.previewColors.map { (c: HSVColor) -> Color in
+            c.value == 0 ? Color.black.opacity(0.6) : c.swiftUIColor
+        }
+    }
+
+    private var glowColor: Color {
+        let base: Color = preset.previewColors.first?.vividSwiftUIColor ?? Color.cyan
+        return base.opacity(isSelected ? 0.85 : 0.35)
+    }
+
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 10) {
@@ -316,13 +332,13 @@ struct AnimationPresetCard: View {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: preset.previewColors.map { $0.value == 0 ? Color.black.opacity(0.6) : $0.swiftUIColor },
+                            colors: ribbonColors,
                             startPoint: .leading,
                             endPoint: .trailing
                         )
                     )
                     .frame(height: 10)
-                    .shadow(color: (preset.previewColors.first?.vividSwiftUIColor ?? .cyan).opacity(isSelected ? 0.85 : 0.35), radius: isSelected ? 8 : 4)
+                    .shadow(color: glowColor, radius: isSelected ? 8 : 4)
 
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {

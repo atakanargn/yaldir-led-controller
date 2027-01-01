@@ -4,30 +4,38 @@ struct ColorControlView: View {
     @EnvironmentObject var ble: BLEManager
     @EnvironmentObject var lang: LanguageManager
 
+    private func swatch(_ tr: String, _ en: String, _ color: HSVColor) -> (name: String, color: HSVColor) {
+        (name: L(tr, en), color: color)
+    }
+
+    private func white(_ tr: String, _ en: String, _ kelvin: String, _ hue: Double, _ sat: Double) -> (name: String, kelvin: String, color: HSVColor) {
+        (name: L(tr, en), kelvin: kelvin, color: HSVColor(hue: hue, saturation: sat, value: 100))
+    }
+
     private var quickSwatches: [(name: String, color: HSVColor)] {
         [
-            (L("Kırmızı", "Red"), .red),
-            (L("Turuncu", "Orange"), .orange),
-            (L("Kehribar", "Amber"), .amber),
-            (L("Sarı", "Yellow"), .yellow),
-            (L("Limon", "Lime"), .lime),
-            (L("Yeşil", "Green"), .green),
-            (L("Nane", "Mint"), .mint),
-            (L("Turkuaz", "Cyan"), .cyan),
-            (L("Gökyüzü", "Sky"), .sky),
-            (L("Mavi", "Blue"), .blue),
-            (L("Mor", "Purple"), .purple),
-            (L("Pembe", "Magenta"), .magenta)
+            swatch("Kırmızı", "Red", HSVColor.red),
+            swatch("Turuncu", "Orange", HSVColor.orange),
+            swatch("Kehribar", "Amber", HSVColor.amber),
+            swatch("Sarı", "Yellow", HSVColor.yellow),
+            swatch("Limon", "Lime", HSVColor.lime),
+            swatch("Yeşil", "Green", HSVColor.green),
+            swatch("Nane", "Mint", HSVColor.mint),
+            swatch("Turkuaz", "Cyan", HSVColor.cyan),
+            swatch("Gökyüzü", "Sky", HSVColor.sky),
+            swatch("Mavi", "Blue", HSVColor.blue),
+            swatch("Mor", "Purple", HSVColor.purple),
+            swatch("Pembe", "Magenta", HSVColor.magenta)
         ]
     }
 
     private var whitePresets: [(name: String, kelvin: String, color: HSVColor)] {
         [
-            (L("Sıcak", "Warm"), "2700K", HSVColor(hue: 32, saturation: 58, value: 100)),
-            (L("Yumuşak", "Soft"), "3500K", HSVColor(hue: 36, saturation: 35, value: 100)),
-            (L("Doğal", "Natural"), "4500K", HSVColor(hue: 40, saturation: 14, value: 100)),
-            (L("Gün Işığı", "Daylight"), "6000K", HSVColor(hue: 0, saturation: 0, value: 100)),
-            (L("Soğuk", "Cool"), "7500K", HSVColor(hue: 205, saturation: 22, value: 100))
+            white("Sıcak", "Warm", "2700K", 32, 58),
+            white("Yumuşak", "Soft", "3500K", 36, 35),
+            white("Doğal", "Natural", "4500K", 40, 14),
+            white("Gün Işığı", "Daylight", "6000K", 0, 0),
+            white("Soğuk", "Cool", "7500K", 205, 22)
         ]
     }
 
@@ -197,7 +205,7 @@ struct ColorControlView: View {
 
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 6), spacing: 10) {
                         ForEach(quickSwatches, id: \.name) { item in
-                            let isClose = abs(ble.selectedColor.hue - item.color.hue) < 8 && ble.selectedColor.saturation > 75
+                            let isClose: Bool = abs(ble.selectedColor.hue - item.color.hue) < 8 && ble.selectedColor.saturation > 75
                             Button {
                                 let target = item.color.withValue(max(20, ble.selectedColor.value))
                                 ble.applySolidColor(target, throttled: false)
